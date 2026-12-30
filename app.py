@@ -181,13 +181,14 @@ def diagnostic_probe():
 def demo():
     if not DEMO_MODE:
         return redirect(url_for("login"))
+    destination = {"history": "scan_history", "legacy": "predict"}.get(request.args.get("view"), "dashboard")
     if session.get("user") == "Demo visitor":
-        return redirect(url_for("dashboard"))
+        return redirect(url_for(destination))
     if session.get("scan_token"):
         capture_manager.stop(session["scan_token"])
     session.clear()
     session["user"] = "Demo visitor"
-    return redirect(url_for("dashboard"))
+    return redirect(url_for(destination))
 
 @app.route("/predict", methods=["GET", "POST"])
 def predict():

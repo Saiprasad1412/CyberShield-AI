@@ -37,5 +37,24 @@ class PublicPageTests(unittest.TestCase):
         self.assertIn(b"Normal Traffic",normal.data)
         self.assertIn(b"Attack Detected",attack.data)
 
+    def test_shared_navigation_and_demo_views(self):
+        home=self.client.get("/")
+        self.assertIn(b'id="flow-universe"',home.data)
+        self.assertIn(b'class="sidebar"',home.data)
+        self.assertIn(b'view=history',home.data)
+        model=self.client.get("/model-lab")
+        self.assertIn(b'Candidate comparison',model.data)
+        self.assertIn(b'class="sidebar"',model.data)
+        result=self.client.get("/demo?view=history",follow_redirects=True)
+        self.assertIn(b'Scan history',result.data)
+        self.assertEqual(result.request.path,"/history")
+        self.assertEqual(self.client.get("/demo?view=legacy",follow_redirects=True).request.path,"/predict")
+        self.assertEqual(self.client.get("/demo?view=unexpected",follow_redirects=True).request.path,"/scan")
+    def test_advanced_analysis_closed_until_capture(self):
+        result=self.client.get("/demo",follow_redirects=True)
+        self.assertIn(b'id="advanced-analysis"',result.data)
+        self.assertNotIn(b'class="advanced-analysis" open',result.data)
+        self.assertLess(result.data.index(b'id="browser-result"'),result.data.index(b'id="probe-chart"'))
+
 if __name__=="__main__":
     unittest.main()
