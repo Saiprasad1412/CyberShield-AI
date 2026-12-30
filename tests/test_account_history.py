@@ -61,6 +61,12 @@ class AccountHistoryTests(unittest.TestCase):
         row=AccountStore(self.db/"accounts.sqlite").get("SAMPLE_USER")
         self.assertNotEqual(row["password"],"localtest-1234")
         self.assertFalse(AccountStore(self.db/"accounts.sqlite").create("SAMPLE_USER","otherhash"))
+    def test_split_cloud_secrets_encode_special_characters(self):
+        from cybershield.accounts import mongo_uri
+        with patch.dict(os.environ,{"CYBERSHIELD_MONGO_URI":"","CYBERSHIELD_MONGO_HOST":"example.mongodb.net","CYBERSHIELD_MONGO_USER":"app_user","CYBERSHIELD_MONGO_PASSWORD":"a@b:/?%"},clear=False):
+            self.assertEqual(mongo_uri(),"mongodb+srv://app_user:a%40b%3A%2F%3F%25@example.mongodb.net/?retryWrites=true&w=majority&authSource=admin")
+        with patch.dict(os.environ,{"CYBERSHIELD_MONGO_URI":"","CYBERSHIELD_MONGO_HOST":"invalid.example","CYBERSHIELD_MONGO_USER":"app_user","CYBERSHIELD_MONGO_PASSWORD":"dummy"},clear=False):
+            self.assertIsNone(mongo_uri())
     def test_summary_rejects_invalid_and_flags_failed_probe(self):
         self.assertRaises(ValueError,summary,[{"ok":True,"ms":-2}]*4,"HTTPS")
         self.assertEqual(summary([{"ok":False,"ms":4000}]*4,"HTTPS")["label"],"Suspicious connection signal")

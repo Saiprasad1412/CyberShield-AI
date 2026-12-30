@@ -10,7 +10,7 @@ import time
 import threading
 from collections import defaultdict, deque
 from cybershield.history import HistoryStore, MongoHistoryStore, csv_report, pdf_report
-from cybershield.accounts import AccountStore, MongoAccountStore, LegacyAccountStore
+from cybershield.accounts import AccountStore, MongoAccountStore, LegacyAccountStore, mongo_uri
 from cybershield.browser_history import BrowserHistory, MongoBrowserHistory, record as browser_record
 from pymongo.errors import PyMongoError
 from cybershield.research_model import assess_result, get_model
@@ -40,7 +40,7 @@ else:
 bcrypt = Bcrypt(app)
 
 def account_store():
-    uri=os.environ.get("CYBERSHIELD_MONGO_URI")
+    uri=mongo_uri()
     local=os.environ.get("CYBERSHIELD_ACCOUNT_DB")
     if uri:return MongoAccountStore(uri)
     if local and os.environ.get("RENDER")!="true":return AccountStore(local)
@@ -52,7 +52,7 @@ def signed_in():
 
 @app.context_processor
 def workspace_context():
-    return {"account_available":bool(os.environ.get("CYBERSHIELD_MONGO_URI") or (os.environ.get("CYBERSHIELD_ACCOUNT_DB") and os.environ.get("RENDER")!="true") or users is not None),"signed_in":signed_in()}
+    return {"account_available":bool(mongo_uri() or (os.environ.get("CYBERSHIELD_ACCOUNT_DB") and os.environ.get("RENDER")!="true") or users is not None),"signed_in":signed_in()}
 
 
 # -----------------------------
@@ -260,13 +260,13 @@ def capture_status():
 
 
 def history_store():
-    uri=os.environ.get("CYBERSHIELD_MONGO_URI")
+    uri=mongo_uri()
     if uri:return MongoHistoryStore(uri)
     db_path=os.environ.get("CYBERSHIELD_HISTORY_DB")
     return HistoryStore(db_path) if db_path else None
 
 def browser_history_store():
-    uri=os.environ.get("CYBERSHIELD_MONGO_URI")
+    uri=mongo_uri()
     if uri:return MongoBrowserHistory(uri)
     db_path=os.environ.get("CYBERSHIELD_HISTORY_DB")
     return BrowserHistory(db_path) if db_path else None
@@ -400,7 +400,7 @@ def scan():
             error, status = str(exc), 400
     return render_template("scan.html", token=session["scan_token"], result=result,
                            error=error, source=source,
-                           history_enabled=signed_in() and bool(os.environ.get("CYBERSHIELD_HISTORY_DB") or os.environ.get("CYBERSHIELD_MONGO_URI")), saved=saved), status
+                           history_enabled=signed_in() and bool(os.environ.get("CYBERSHIELD_HISTORY_DB") or mongo_uri()), saved=saved), status
 
 
 @app.route("/dashboard")

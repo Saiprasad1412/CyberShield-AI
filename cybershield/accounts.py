@@ -4,6 +4,9 @@ from functools import lru_cache
 from pathlib import Path
 import sqlite3
 import uuid
+import os
+import re
+from urllib.parse import quote_plus
 from pymongo import MongoClient
 from pymongo.errors import DuplicateKeyError
 
@@ -27,9 +30,20 @@ class AccountStore:
             row=conn.execute("SELECT id, username, password FROM accounts WHERE username=? COLLATE NOCASE",(username,)).fetchone()
             return dict(row) if row else None
 
+def mongo_uri():
+    """Allow either a single URI or split Render secrets. Never log credentials."""
+    uri=os.environ.get("CYBERSHIELD_MONGO_URI","")
+    if uri:return uri
+    host=os.environ.get("CYBERSHIELD_MONGO_HOST","")
+    user=os.environ.get("CYBERSHIELD_MONGO_USER","")
+    password=os.environ.get("CYBERSHIELD_MONGO_PASSWORD","")
+    if not host or not user or not password:return None
+    if not re.fullmatch(r"[a-zA-Z0-9.-]+\.mongodb\.net",host):return None
+    return "mongodb+srv://"+quote_plus(user)+":"+quote_plus(password)+"@"+host+"/?retryWrites=true&w=majority&authSource=admin"
+
 @lru_cache(maxsize=2)
 def mongo_database(uri):
-    return MongoClient(uri,serverSelectionTimeoutMS=4000,connectTimeoutMS=4000)["cybershield_v2"]
+    return MongoClient(uri,serverSelectionTimeoutMS=4000,connectTimeoutMS=4000,maxPoolSize=12,minPoolSize=0)["cybershield_v2"]
 
 class MongoAccountStore:
     def __init__(self,uri):self.users=mongo_database(uri)["accounts"]
