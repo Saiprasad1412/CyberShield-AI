@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CyberShield AI Dashboard</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/home.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+
+<!-- Navbar -->
+
+<nav class="navbar-dash">
+
+    <div class="logo-dash">
+        🛡️ CyberShield AI
+    </div>
+
+    <div class="nav-links-dash">
+
+        <a href="/dashboard" class="active">Dashboard</a>
+
+        <a href="/predict">Predict</a>
+
+        <a href="/charts">Analytics</a>
+
+        <a href="/logout">Logout</a>
+
+    </div>
+
+</nav>
+
+
+
+<!-- Hero -->
+
+<section class="hero">
+
+    <div class="hero-content">
+
+        <span class="badge">
+            Welcome back, {{ session['user'] }} 👋
+        </span>
+
+        <h1>
+            AI Powered
+            <span>Security Dashboard</span>
+        </h1>
+
+        <p>
+            Welcome to your intelligent intrusion detection dashboard.
+            Predict suspicious traffic, analyze machine learning performance,
+            and monitor your CyberShield AI system from one place.
+        </p>
+
+        <div class="hero-buttons">
+
+            <a href="/predict" class="btn-primary">
+                Start Prediction
+            </a>
+
+            <a href="/charts" class="btn-secondary">
+                View Analytics
+            </a>
+
+        </div>
+
+    </div>
+
+</section>
+
+
+<!-- Quick Access -->
+
+<section class="stats">
+
+    <a href="/predict" style="text-decoration:none;color:inherit;">
+        <div class="stat-card">
+            <h2>🧠</h2>
+            <p><strong>Prediction</strong></p>
+            <p>Analyze network traffic using the CatBoost model.</p>
+        </div>
+    </a>
+
+    <a href="/charts" style="text-decoration:none;color:inherit;">
+        <div class="stat-card">
+            <h2>📊</h2>
+            <p><strong>Analytics</strong></p>
+            <p>Visualize feature importance and model insights.</p>
+        </div>
+    </a>
+
+    <div class="stat-card">
+        <h2>🟢</h2>
+        <p><strong>Status</strong></p>
+        <p>System Protected & Ready</p>
+    </div>
+
+    <a href="/logout" style="text-decoration:none;color:inherit;">
+        <div class="stat-card">
+            <h2>🚪</h2>
+            <p><strong>Logout</strong></p>
+            <p>Safely end your current session.</p>
+        </div>
+    </a>
+
+</section>
+
+
+<!-- Statistics -->
+
+<section class="stats">
+
+    <div class="stat-card">
+        <h2>99%+</h2>
+        <p>Detection Accuracy</p>
+    </div>
+
+    <div class="stat-card">
+        <h2>CatBoost</h2>
+        <p>Best Performing Model</p>
+    </div>
+
+    <div class="stat-card">
+        <h2>494K+</h2>
+        <p>Network Records</p>
+    </div>
+
+    <div class="stat-card">
+        <h2>24/7</h2>
+        <p>Threat Monitoring</p>
+    </div>
+
+</section>
+
+
+<!-- Overview -->
+
+<section class="about">
+
+    <div class="about-card">
+
+        <h2>Project Overview</h2>
+
+        <p>
+            CyberShield AI is an AI-powered Network Intrusion Detection System
+            trained using the KDD Cup 1999 dataset. The system classifies
+            network traffic as Normal or Attack using the CatBoost algorithm,
+            delivering high accuracy and fast prediction performance.
+        </p>
+
+        <p>
+            Use the navigation above to perform predictions, explore analytics,
+            and securely manage your session.
+        </p>
+
+    </div>
+
+</section>
+
+</body>
+</html>

@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Threat Detection | CyberShield AI</title>
+
+    <link
+      rel="stylesheet"
+      href="{{ url_for('static', filename='css/predict.css') }}"
+    />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <!-- Background Glow -->
+    <div class="bg-glow glow-1"></div>
+    <div class="bg-glow glow-2"></div>
+
+    <!-- ================= NAVBAR ================= -->
+
+    <nav class="navbar">
+      <div class="logo">🛡️ CyberShield AI</div>
+
+      <div class="nav-links">
+        <a href="/dashboard">Dashboard</a>
+        <a href="/predict" class="active">Predict</a>
+        <a href="/charts">Analytics</a>
+        <a href="/logout">Logout</a>
+      </div>
+    </nav>
+
+    <!-- ================= HERO ================= -->
+
+    <section class="hero">
+      <span class="badge"> AI Powered Threat Detection </span>
+
+      <h1>
+        Network Traffic
+        <span>Analysis Engine</span>
+      </h1>
+
+      <p>
+        Enter the network traffic parameters and let our CatBoost model
+        determine whether the traffic is safe or malicious.
+      </p>
+    </section>
+
+    <!-- ================= FORM ================= -->
+
+    <section class="prediction-section">
+      <div class="prediction-card">
+        <div class="card-header">
+          <h2>Threat Analysis Input</h2>
+
+          <p>Fill in the network attributes below.</p>
+        </div>
+
+        <form method="POST">
+          <div class="form-grid">
+            {% for feature in features %}
+
+            <div class="form-group">
+              <label>{{ feature }}</label>
+
+              <input
+                type="number"
+                step="any"
+                name="{{ feature }}"
+                placeholder="Enter {{ feature }}"
+                required
+              />
+            </div>
+
+            {% endfor %}
+          </div>
+
+          <button class="predict-btn" type="submit">
+            Analyze Network Traffic
+          </button>
+        </form>
+
+        {% if prediction %}
+
+        <div
+          class="{% if prediction == 'Attack Detected' %}attack-card{% else %}normal-card{% endif %}"
+        >
+          {% if prediction == "Attack Detected" %}
+
+          <h3>🚨 Attack Detected</h3>
+
+          <p class="prediction-message">
+            Suspicious network traffic has been detected. Please investigate the
+            network activity immediately.
+          </p>
+
+          {% else %}
+
+          <h3>✅ Normal Traffic</h3>
+
+          <p class="prediction-message">
+            No malicious activity detected. The analyzed network traffic appears
+            safe.
+          </p>
+
+          {% endif %}
+        </div>
+
+        {% endif %}
+      </div>
+    </section>
+  </body>
+</html>

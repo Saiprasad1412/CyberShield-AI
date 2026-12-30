@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Register | CyberShield AI</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}">
+
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+
+    <div class="background-blur blur-1"></div>
+    <div class="background-blur blur-2"></div>
+
+    <div class="auth-container">
+
+        <div class="auth-left">
+
+            <div class="brand">
+                🛡️ CyberShield AI
+            </div>
+
+            <h1>Create Your Account</h1>
+
+            <p>
+                Join our AI-powered Network Intrusion Detection Platform and
+                experience next-generation cyber threat monitoring.
+            </p>
+
+            <ul class="features">
+                <li>✓ Real-Time Threat Detection</li>
+                <li>✓ 99%+ Prediction Accuracy</li>
+                <li>✓ Secure User Authentication</li>
+                <li>✓ Interactive Analytics Dashboard</li>
+            </ul>
+
+        </div>
+
+        <div class="auth-card">
+
+            <h2>Register</h2>
+
+            <form method="POST">
+
+                <div class="input-group">
+                    <input type="text"
+                           name="username"
+                           placeholder="Username"
+                           required>
+                </div>
+
+                <div class="input-group">
+                    <input type="password"
+                           name="password"
+                           placeholder="Password"
+                           required>
+                </div>
+
+                <button type="submit" class="auth-btn">
+                    Create Account
+                </button>
+
+            </form>
+
+            <div class="auth-footer">
+                Already have an account?
+                <a href="/login">Login</a>
+            </div>
+
+        </div>
+
+    </div>
+
+</body>
+</html>
