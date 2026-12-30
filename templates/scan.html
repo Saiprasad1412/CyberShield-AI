@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Traffic analysis | CyberShield AI</title>
+<link rel="stylesheet" href="{{ url_for('static',filename='css/operations.css') }}">
+<script src="{{ url_for('static',filename='js/operations.js') }}" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="shell">
+<aside class="sidebar">
+  <a class="brand" href="{{ url_for('home') }}"><svg viewBox="0 0 36 36" aria-hidden="true"><path d="M18 3 30 8v10c0 8-6 12-12 15C12 30 6 26 6 18V8z"/><path d="m11 18 5 5 9-11"/></svg><span>CyberShield <b>AI</b><small>NETWORK INTELLIGENCE</small></span></a>
+  <nav aria-label="Workspace"><span class="nav-title">WORKSPACE</span><a class="active" href="{{ url_for('scan') }}" aria-current="page"><span>◉</span> Traffic analysis</a><a href="{{ url_for('predict') }}"><span>⌁</span> Legacy prediction</a><a href="{{ url_for('charts') }}"><span>▥</span> Legacy model</a></nav>
+  <div class="side-bottom"><span class="status-dot"></span> Offline analysis ready<small>Live agent not connected</small><a href="{{ url_for('logout') }}">Sign out</a></div>
+</aside>
+<main id="main" class="main">
+<header class="top"><div><span class="eyebrow">SECURITY OPERATIONS / ANALYSIS</span><h1>Traffic analysis</h1><p>Inspect network flows, without manually entering technical features.</p></div><button id="theme" class="theme" type="button" aria-label="Toggle color theme" aria-pressed="false">☀ <span>Theme</span></button></header>
+{% if demo_mode %}<div class="notice"><span class="status-dot"></span><span><strong>Demo workspace.</strong> No live traffic is being collected. Only explicit uploads or the synthetic sample are analyzed.</span></div>{% endif %}
+<section class="scan-grid" aria-label="Start a scan">
+  <article class="scan-card primary"><span class="method-label">01 / OFFLINE SAMPLE</span><h2>Explore a sample scan</h2><p>Try a reproducible synthetic capture using documentation-only IP addresses.</p><form method="post"><input type="hidden" name="csrf_token" value="{{ token }}"><input type="hidden" name="method" value="sample"><button class="btn" type="submit">Run sample scan <span>→</span></button></form></article>
+  <article class="scan-card"><span class="method-label">02 / YOUR CAPTURE</span><h2>Analyze a PCAP</h2><p>Classic PCAP, Ethernet or raw IP. Maximum 10 MiB, 50,000 packets.</p><form method="post" enctype="multipart/form-data"><input type="hidden" name="csrf_token" value="{{ token }}"><input type="hidden" name="method" value="pcap"><label for="capture">Capture file</label><input id="capture" name="capture" type="file" accept=".pcap" required><label class="consent"><input type="checkbox" name="consent" value="yes" required>I have permission to upload and analyze this capture. It may contain sensitive information and is sent to the application server for parsing.</label><button class="btn secondary" type="submit">Analyze capture <span>→</span></button></form></article>
+  <article class="scan-card deferred"><span class="method-label">03 / LIVE DEVICE</span><h2>Live network monitoring</h2><p>Requires a permission-based local capture agent. Browser access alone cannot inspect your device traffic.</p><span class="tag">Agent integration planned</span></article>
+</section>
+{% if error %}<div class="error" role="alert"><strong>Unable to analyze capture.</strong> {{ error }}</div>{% endif %}
+<section class="results" aria-label="Scan results">
+<div class="section-head"><div><span class="eyebrow">FLOW EVIDENCE</span><h2>Scan results</h2></div>{% if result %}<span class="tag">{{ source }}</span>{% endif %}</div>
+{% if result %}
+<div class="metrics"><div><span>Packets observed</span><strong>{{ result.packets_observed }}</strong></div><div><span>Supported packets</span><strong>{{ result.packets_supported }}</strong></div><div><span>Flows analyzed</span><strong>{{ result.flow_count }}</strong></div><div><span>Skipped packets</span><strong>{{ result.packets_skipped }}</strong></div></div>
+<div class="notice warning"><strong>Detection status: insufficient evidence.</strong> The new flow model has not yet been trained and validated. The table shows measured traffic, not a threat verdict.</div>
+<div class="table-wrap"><table><thead><tr><th>Observed source</th><th>Destination</th><th>Protocol</th><th>Packets</th><th>IP bytes</th><th>Duration (s)</th><th>Verdict</th></tr></thead><tbody>
+{% for flow in result.flows[:250] %}<tr><td>{{ flow.source_ip }}:{{ flow.source_port }}</td><td>{{ flow.destination_ip }}:{{ flow.destination_port }}</td><td><span class="proto">{{ flow.protocol }}</span></td><td>{{ flow.total_packets }}</td><td>{{ flow.total_bytes }}</td><td>{{ '%.3f'|format(flow.duration_seconds) }}</td><td><span class="tag">Insufficient evidence</span></td></tr>{% else %}<tr><td colspan="7">No supported TCP/UDP flows were observed.</td></tr>{% endfor %}
+</tbody></table></div>{% if result.flow_count > 250 %}<p class="muted">Showing the first 250 flows of {{ result.flow_count }}. Detailed pagination is planned.</p>{% endif %}
+<details><summary>Capture scope and limitations</summary><ul>{% for item in result.limitations %}<li>{{ item }}</li>{% endfor %}</ul></details>
+{% else %}<div class="empty"><span class="empty-icon">⌁</span><h3>No scan results yet</h3><p>Run the sample scan or upload an authorized capture to start analyzing flow metadata.</p></div>{% endif %}
+</section>
+<footer>CyberShield AI · Flow schema v1 · Local development preview</footer>
+</main></div>
+</body>
+</html>

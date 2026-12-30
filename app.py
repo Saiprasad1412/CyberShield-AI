@@ -1,4 +1,4 @@
-from flask import Flask, render_template, request, redirect, url_for, session
+from flask import Flask, render_template, request, redirect, url_for, session, abort
 from catboost import CatBoostClassifier
 import pandas as pd
 import matplotlib
@@ -11,6 +11,8 @@ import math
 from functools import lru_cache
 from pathlib import Path
 import json
+import secrets
+from cybershield.flows import analyze_pcap, sample_capture, CaptureError, MAX_CAPTURE_BYTES
 
 
 from flask_bcrypt import Bcrypt
@@ -24,7 +26,7 @@ from dotenv import load_dotenv
 load_dotenv()
 app.secret_key = os.environ["FLASK_SECRET_KEY"]
 DEMO_MODE = os.environ.get("CYBERSHIELD_DEMO", "0") == "1"
-app.config.update(SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Lax", SESSION_COOKIE_SECURE=os.environ.get("RENDER") == "true", MAX_CONTENT_LENGTH=16384)
+app.config.update(SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Lax", SESSION_COOKIE_SECURE=os.environ.get("RENDER") == "true", MAX_CONTENT_LENGTH=MAX_CAPTURE_BYTES + 32768)
 app.jinja_env.globals["demo_mode"] = DEMO_MODE
 if not DEMO_MODE:
     from database import users
@@ -211,13 +213,61 @@ def feature_chart():
 def charts():
     return render_template("charts.html", plot_url=feature_chart())
 
+@app.before_request
+def limit_non_capture_requests():
+    if request.endpoint != "scan" and request.content_length and request.content_length > 16384:
+        abort(413)
+
+
+@app.errorhandler(413)
+def request_too_large(_error):
+    if request.endpoint == "scan" and "user" in session:
+        return render_template("scan.html", token=session.get("scan_token", ""), result=None,
+                               error="Capture exceeds the 10 MiB file limit.", source=None), 413
+    return "Request is too large.", 413
+
+
+@app.route("/scan", methods=["GET", "POST"])
+def scan():
+    if "user" not in session:
+        return redirect(url_for("login"))
+    if "scan_token" not in session:
+        session["scan_token"] = secrets.token_urlsafe(32)
+    result, error, source = None, None, None
+    status = 200
+    if request.method == "POST":
+        supplied = request.form.get("csrf_token", "")
+        if not secrets.compare_digest(supplied.encode("utf-8"), session["scan_token"].encode("utf-8")):
+            abort(400)
+        try:
+            method = request.form.get("method")
+            if method == "sample":
+                result = analyze_pcap(sample_capture())
+                source = "Synthetic offline sample"
+            elif method == "pcap":
+                if request.form.get("consent") != "yes":
+                    raise CaptureError("Confirm that you are authorized to analyze and upload this capture.")
+                upload = request.files.get("capture")
+                if not upload or not upload.filename:
+                    raise CaptureError("Choose a classic PCAP file.")
+                data = upload.stream.read(MAX_CAPTURE_BYTES + 1)
+                result = analyze_pcap(data)
+                source = "User-provided PCAP"
+            else:
+                raise CaptureError("Select a supported scan method.")
+        except CaptureError as exc:
+            error, status = str(exc), 400
+    return render_template("scan.html", token=session["scan_token"], result=result,
+                           error=error, source=source), status
+
+
 @app.route("/dashboard")
 def dashboard():
 
     if "user" not in session:
         return redirect(url_for("login"))
 
-    return render_template("dashboard.html")
+    return redirect(url_for("scan"))
 
 # -----------------------------
 # Logout
