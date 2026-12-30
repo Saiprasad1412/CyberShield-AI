@@ -14,16 +14,97 @@
     try { localStorage.setItem("cybershield-theme", theme); } catch {}
     apply();
   });
-  for (const form of document.querySelectorAll("form")) {
+  for (const form of document.querySelectorAll("form:not(#live-form):not(.delete-summary)")) {
     form.addEventListener("submit", () => {
       const button = form.querySelector("button[type=submit]");
-      if (button) { button.disabled = true; button.textContent = "Analyzing…"; }
+      if (button) { button.dataset.originalText = button.textContent; button.disabled = true; button.textContent = form.querySelector("[name=method]") ? "Analyzing…" : "Please wait…"; }
     });
   }
   window.addEventListener("pageshow", () => {
-    for (const button of document.querySelectorAll("button[type=submit]:disabled")) {
+    for (const button of document.querySelectorAll("button[data-original-text]")) {
       button.disabled = false;
-      button.textContent = button.form.querySelector("[name=method]").value === "sample" ? "Run sample scan →" : "Analyze capture →";
+      button.textContent = button.dataset.originalText;
+      delete button.dataset.originalText;
     }
   });
+
+  for (const form of document.querySelectorAll(".delete-summary")) {
+    form.addEventListener("submit", e => { if (!window.confirm("Delete this saved scan summary?")) e.preventDefault(); });
+  }
+  const table = document.getElementById("flow-table");
+  if (table) {
+    const filter = document.getElementById("flow-filter");
+    const rows = [...table.tBodies[0].rows];
+    const verdict = document.getElementById("verdict-filter");
+    function applyFilter() {
+      const term = filter.value.trim().toLowerCase();
+      rows.forEach(row => row.hidden = !row.textContent.toLowerCase().includes(term) || Boolean(verdict.value && row.dataset.verdict !== verdict.value));
+    }
+    filter.addEventListener("input", applyFilter); verdict.addEventListener("change", applyFilter);
+    document.getElementById("export-flows").addEventListener("click", () => {
+      const escape = value => '"' + value.replaceAll('"','""') + '"';
+      const records = [[...table.tHead.rows[0].cells],...rows.filter(row => !row.hidden).map(row => [...row.cells])];
+      const text = records.map(cells => cells.map(cell => escape(cell.textContent.trim())).join(",")).join("\r\n");
+      const url = URL.createObjectURL(new Blob([text], {type:"text/csv;charset=utf-8"}));
+      const link = document.createElement("a"); link.href=url; link.download="cybershield-visible-flows.csv"; link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    });
+  }
+  const live = document.getElementById("live-form");
+  if (live) {
+    const $ = id => document.getElementById(id);
+    let timer = null, sending = false;
+    const start = $("start-live"), stop = $("stop-live"), consent = $("live-consent"), status = $("live-status");
+    const safe = value => String(value ?? "");
+    function draw(state) {
+      if (state.error) { status.textContent = state.error; return; }
+      const running = state.phase === "running";
+      start.disabled = running || sending;
+      stop.disabled = !running || sending;
+      status.textContent = state.message || (running ? "Capturing local device traffic…" : state.phase === "complete" ? "Capture complete." : state.phase === "error" ? "Capture failed." : "Ready to start.");
+      if (!running) consent.checked = false;
+      if (!state.result) return;
+      $("live-results").hidden = false;
+      $("live-phase").textContent = state.phase;
+      $("live-packets").textContent = state.result.packets_observed;
+      $("live-flows").textContent = state.result.flow_count;
+      $("live-skipped").textContent = state.result.packets_skipped;
+      $("live-elapsed").textContent = Math.floor(state.elapsed);
+      const rows = state.result.flows.map(flow => {
+        const row = document.createElement("tr");
+        for (const value of [flow.source_ip + ":" + flow.source_port, flow.destination_ip + ":" + flow.destination_port, flow.protocol, flow.total_packets, flow.total_bytes, (flow.verdict || "insufficient_evidence").replaceAll("_"," ")]) {
+          const cell = document.createElement("td"); cell.textContent = safe(value); row.append(cell);
+        }
+        return row;
+      });
+      $("live-table").replaceChildren(...rows);
+    }
+    async function poll() {
+      try {
+        const res = await fetch("/capture/status", {cache:"no-store"});
+        if (!res.ok) throw new Error("Capture status unavailable.");
+        const state = await res.json(); draw(state);
+        if (state.phase === "running") timer = setTimeout(poll, 1000);
+      } catch { status.textContent = "Capture connection lost. Reopen this local page to check status."; start.disabled = true; stop.disabled = false; }
+    }
+    async function action(endpoint, body) {
+      if (sending) return;
+      sending = true; start.disabled = true; stop.disabled = true;
+      clearTimeout(timer);
+      try {
+        const res = await fetch(endpoint, {method:"POST", headers:{"Content-Type":"application/json","X-CSRF-Token":live.dataset.csrf},body:JSON.stringify(body)});
+        const state = await res.json();
+        sending = false; draw(state);
+        if (state.error) { start.disabled = false; stop.disabled = true; }
+        if (state.phase === "running") timer = setTimeout(poll, 700);
+      } catch { sending = false; status.textContent = "Capture request failed. Checking session status…"; await poll(); }
+    }
+    live.addEventListener("submit", e => {
+      e.preventDefault();
+      if (!live.reportValidity()) return;
+      action("/capture/start", {interface:$("adapter").value,duration:Number($("duration").value),consent:consent.checked});
+    });
+    stop.addEventListener("click", () => action("/capture/stop", {}));
+    poll();
+  }
 })();

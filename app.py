@@ -1,4 +1,4 @@
-from flask import Flask, render_template, request, redirect, url_for, session, abort
+from flask import Flask, render_template, request, redirect, url_for, session, abort, send_file, Response
 from catboost import CatBoostClassifier
 import pandas as pd
 import matplotlib
@@ -12,6 +12,16 @@ from functools import lru_cache
 from pathlib import Path
 import json
 import secrets
+import hashlib
+import sqlite3
+import re
+import time
+import threading
+from collections import defaultdict, deque
+from cybershield.history import HistoryStore, csv_report, pdf_report
+from cybershield.research_model import assess_result, get_model
+from cybershield.capture_agent import CaptureManager, available_interfaces, DURATIONS
+capture_manager = CaptureManager()
 from cybershield.flows import analyze_pcap, sample_capture, CaptureError, MAX_CAPTURE_BYTES
 
 
@@ -71,76 +81,94 @@ def home():
     return render_template("home.html")
 
 
-# @app.route("/logout")
-# def logout():
-#     # Remove logged-in user from session
-#     session.pop("user", None)
-
-#     # Redirect to home page
-#     return redirect(url_for("home"))
-
 # -----------------------------
 # Register
 # -----------------------------
-@app.route("/register", methods=["GET", "POST"])
+auth_attempts = defaultdict(deque)
+auth_lock = threading.Lock()
+
+def form_token():
+    if "scan_token" not in session:
+        session["scan_token"] = secrets.token_urlsafe(32)
+    return session["scan_token"]
+
+def form_csrf_ok():
+    return secrets.compare_digest(request.form.get("csrf_token", "").encode("utf-8"), form_token().encode("utf-8"))
+
+def auth_rate_ok():
+    now=time.monotonic()
+    key=request.remote_addr or "unknown"
+    with auth_lock:
+        for addr in list(auth_attempts):
+            attempts=auth_attempts[addr]
+            while attempts and attempts[0] < now-60:
+                attempts.popleft()
+            if not attempts:
+                del auth_attempts[addr]
+        if len(auth_attempts)>=10000 and key not in auth_attempts:
+            return False
+        bucket=auth_attempts[key]
+        if len(bucket)>=10:
+            return False
+        bucket.append(now)
+        return True
+
+def auth_page(mode, error=None, status=200):
+    return render_template("auth.html", mode=mode, token=form_token(), error=error), status
+
+@app.route("/register", methods=["GET","POST"])
 def register():
     if DEMO_MODE:
-        return redirect(url_for("demo")) if request.method == "GET" else ("Registration disabled in public demo", 403)
-    if request.method == "POST":
+        return redirect(url_for("demo")) if request.method=="GET" else ("Registration disabled in public demo",403)
+    if request.method=="GET":
+        return auth_page("register")
+    if not form_csrf_ok():
+        abort(403)
+    if not auth_rate_ok():
+        return auth_page("register","Too many attempts. Try again in a minute.",429)
+    username=request.form.get("username","").strip()
+    password=request.form.get("password","")
+    if not re.fullmatch(r"[A-Za-z0-9_.-]{3,64}",username) or not 8<=len(password.encode("utf-8"))<=72:
+        return auth_page("register","Choose a 3–64 character username and an 8–72 byte password.",400)
+    try:
+        if users.find_one({"username":username}):
+            return auth_page("register","Unable to create account with those details.",409)
+        users.insert_one({"_id":"account:"+hashlib.sha256(username.encode()).hexdigest(),
+                          "username":username,"password":bcrypt.generate_password_hash(password).decode("utf-8")})
+    except Exception:
+        return auth_page("register","Account creation is unavailable. Please retry later.",503)
+    return redirect(url_for("login"))
 
-        username = request.form["username"]
-        password = request.form["password"]
-
-        # Check if user already exists
-        existing_user = users.find_one({"username": username})
-
-        if existing_user:
-            return "❌ Username already exists."
-
-        # Hash password
-        hashed_password = bcrypt.generate_password_hash(password).decode("utf-8")
-
-        # Save to MongoDB
-        users.insert_one({
-            "username": username,
-            "password": hashed_password
-        })
-
-        return redirect(url_for("login"))
-
-    return render_template("register.html")
-
-
-# -----------------------------
-# Login
-# -----------------------------
-@app.route("/login", methods=["GET", "POST"])
+@app.route("/login", methods=["GET","POST"])
 def login():
     if DEMO_MODE:
-        return redirect(url_for("demo")) if request.method == "GET" else ("Account login disabled in public demo", 403)
+        return redirect(url_for("demo")) if request.method=="GET" else ("Account login disabled in public demo",403)
+    if request.method=="GET":
+        return auth_page("login")
+    if not form_csrf_ok():
+        abort(403)
+    if not auth_rate_ok():
+        return auth_page("login","Too many attempts. Try again in a minute.",429)
+    username=request.form.get("username","").strip()
+    password=request.form.get("password","")
+    if not username or len(username)>128 or not password or len(password.encode("utf-8"))>72:
+        return auth_page("login","Invalid username or password.",401)
+    try:
+        user=users.find_one({"username":username})
+        if not user or not bcrypt.check_password_hash(user["password"],password):
+            return auth_page("login","Invalid username or password.",401)
+    except Exception:
+        return auth_page("login","Sign-in unavailable. Please retry later.",503)
+    if session.get("scan_token"):
+        capture_manager.stop(session["scan_token"])
+    session.clear()
+    session["user"]=username
+    return redirect(url_for("dashboard"))
 
-    if request.method == "POST":
+@app.get("/favicon.ico")
+def favicon():
+    return redirect(url_for("static", filename="favicon.svg"))
 
-        username = request.form["username"]
-        password = request.form["password"]
-
-        user = users.find_one({"username": username})
-
-        if user and bcrypt.check_password_hash(user["password"], password):
-
-            session["user"] = username
-
-            return redirect(url_for("dashboard"))
-
-        else:
-            return "❌ Invalid Username or Password"
-
-    return render_template("login.html")
-
-
-# -----------------------------
-# Predict
-# -----------------------------
 @app.get("/healthz")
 def health():
     return {"status": "ok", "mode": "demo" if DEMO_MODE else "local"}
@@ -149,6 +177,10 @@ def health():
 def demo():
     if not DEMO_MODE:
         return redirect(url_for("login"))
+    if session.get("user") == "Demo visitor":
+        return redirect(url_for("dashboard"))
+    if session.get("scan_token"):
+        capture_manager.stop(session["scan_token"])
     session.clear()
     session["user"] = "Demo visitor"
     return redirect(url_for("dashboard"))
@@ -157,10 +189,13 @@ def demo():
 def predict():
     if "user" not in session:
         return redirect(url_for("login"))
+    form_token()
     prediction = None
     error = None
     sample = SAMPLES.get(request.args.get("sample", ""), {})
     if request.method == "POST":
+        if not form_csrf_ok():
+            abort(403)
         try:
             input_data = []
             for feature in top_features:
@@ -181,7 +216,7 @@ def predict():
         except Exception:
             app.logger.exception("Prediction failed")
             error = "Prediction unavailable. Check the feature values."
-    return render_template("predict.html", features=top_features, prediction=prediction, error=error, sample=sample)
+    return render_template("predict.html", features=top_features, prediction=prediction, error=error, sample=sample, token=session["scan_token"])
 
 # -----------------------------
 # Charts
@@ -227,13 +262,139 @@ def request_too_large(_error):
     return "Request is too large.", 413
 
 
+def local_capture_enabled():
+    # Host validation prevents DNS rebinding; don't trust forwarded client addresses.
+    host = request.host.split(":")[0].lower()
+    return (os.environ.get("CYBERSHIELD_LOCAL_CAPTURE") == "1"
+            and os.environ.get("RENDER") != "true"
+            and request.remote_addr in ("127.0.0.1", "::1")
+            and host in ("127.0.0.1", "localhost"))
+
+
+@app.after_request
+def protect_scan_response(response):
+    if request.endpoint in ("scan", "capture_start", "capture_stop", "capture_status", "scan_history", "scan_report", "delete_summary"):
+        response.headers["Cache-Control"] = "no-store"
+        response.headers["Referrer-Policy"] = "no-referrer"
+    return response
+
+
+def require_capture_owner():
+    if not local_capture_enabled() or "user" not in session or "scan_token" not in session:
+        abort(403)
+    if request.method == "POST":
+        origin = request.headers.get("Origin")
+        if origin and origin != request.host_url.rstrip("/"):
+            abort(403)
+        provided = request.headers.get("X-CSRF-Token", "")
+        if not secrets.compare_digest(provided.encode("utf-8"), session["scan_token"].encode("utf-8")):
+            abort(403)
+    return session["scan_token"]
+
+
+@app.post("/capture/start")
+def capture_start():
+    owner = require_capture_owner()
+    body = request.get_json(silent=True)
+    if not isinstance(body, dict) or not isinstance(body.get("interface"), str) or type(body.get("duration")) is not int:
+        return {"error": "Choose an adapter and duration."}, 400
+    try:
+        capture_manager.start(owner, body["interface"], body["duration"], body.get("consent") is True)
+    except ValueError as exc:
+        return {"error": str(exc)}, 400
+    return capture_manager.snapshot(owner)
+
+
+@app.post("/capture/stop")
+def capture_stop():
+    owner = require_capture_owner()
+    capture_manager.stop(owner)
+    return capture_manager.snapshot(owner)
+
+
+@app.get("/capture/status")
+def capture_status():
+    state = capture_manager.snapshot(require_capture_owner())
+    if state.get("phase") == "complete" and state.get("result"):
+        state["result"] = assess_result(state["result"])
+    return state
+
+
+def history_store():
+    db_path = os.environ.get("CYBERSHIELD_HISTORY_DB")
+    return HistoryStore(db_path) if db_path else None
+
+
+def history_owner():
+    if DEMO_MODE:
+        if "scan_token" not in session:
+            session["scan_token"] = secrets.token_urlsafe(32)
+        identity = "demo:" + session["scan_token"]
+    else:
+        identity = "user:" + str(session["user"])
+    return hashlib.sha256(identity.encode()).hexdigest()
+
+
+@app.get("/privacy")
+def privacy():
+    return render_template("privacy.html")
+
+@app.get("/model-lab")
+def model_lab():
+    reports=[]
+    for name in ("benchmark-round1.json", "benchmark-round2.json"):
+        path=Path(__file__).with_name("models") / name
+        if path.is_file():
+            reports.append(json.loads(path.read_text(encoding="utf-8")))
+    return render_template("model_lab.html", reports=reports)
+
+
+@app.get("/history")
+def scan_history():
+    if "user" not in session:
+        return redirect(url_for("login"))
+    if "scan_token" not in session:
+        session["scan_token"] = secrets.token_urlsafe(32)
+    store = history_store()
+    records = store.list(history_owner()) if store else []
+    return render_template("history.html", records=records, enabled=store is not None, token=session["scan_token"])
+
+
+@app.get("/history/<scan_id>/<kind>")
+def scan_report(scan_id, kind):
+    if "user" not in session:
+        abort(403)
+    store = history_store()
+    row = store.get(history_owner(), scan_id) if store else None
+    if row is None:
+        abort(404)
+    if kind == "pdf":
+        return send_file(pdf_report(row), as_attachment=True, download_name="cybershield-scan.pdf", mimetype="application/pdf", max_age=0)
+    if kind == "csv":
+        return Response(csv_report(row), mimetype="text/csv", headers={"Content-Disposition":"attachment; filename=cybershield-scan.csv","Cache-Control":"no-store"})
+    abort(404)
+
+
+@app.post("/history/<scan_id>/delete")
+def delete_summary(scan_id):
+    if "user" not in session or not session.get("scan_token"):
+        abort(403)
+    token = request.form.get("csrf_token", "")
+    if not secrets.compare_digest(token.encode("utf-8"), session["scan_token"].encode("utf-8")):
+        abort(403)
+    store = history_store()
+    if not store or not store.delete(history_owner(), scan_id):
+        abort(404)
+    return redirect(url_for("scan_history"))
+
+
 @app.route("/scan", methods=["GET", "POST"])
 def scan():
     if "user" not in session:
         return redirect(url_for("login"))
     if "scan_token" not in session:
         session["scan_token"] = secrets.token_urlsafe(32)
-    result, error, source = None, None, None
+    result, error, source, saved = None, None, None, False
     status = 200
     if request.method == "POST":
         supplied = request.form.get("csrf_token", "")
@@ -242,7 +403,7 @@ def scan():
         try:
             method = request.form.get("method")
             if method == "sample":
-                result = analyze_pcap(sample_capture())
+                result = assess_result(analyze_pcap(sample_capture()))
                 source = "Synthetic offline sample"
             elif method == "pcap":
                 if request.form.get("consent") != "yes":
@@ -251,14 +412,26 @@ def scan():
                 if not upload or not upload.filename:
                     raise CaptureError("Choose a classic PCAP file.")
                 data = upload.stream.read(MAX_CAPTURE_BYTES + 1)
-                result = analyze_pcap(data)
+                result = assess_result(analyze_pcap(data))
                 source = "User-provided PCAP"
             else:
                 raise CaptureError("Select a supported scan method.")
+            if result and request.form.get("save_summary") == "yes":
+                store = history_store()
+                if store:
+                    try:
+                        store.save(history_owner(), source, result)
+                        saved = True
+                    except (OSError, sqlite3.Error):
+                        error = "Analysis completed, but its summary could not be saved."
         except CaptureError as exc:
             error, status = str(exc), 400
+    capture_local = local_capture_enabled()
+    adapters, driver_error = available_interfaces() if capture_local else ([], None)
     return render_template("scan.html", token=session["scan_token"], result=result,
-                           error=error, source=source), status
+                           error=error, source=source, capture_local=capture_local,
+                           adapters=adapters, driver_error=driver_error, durations=DURATIONS,
+                           history_enabled=bool(os.environ.get("CYBERSHIELD_HISTORY_DB")), saved=saved), status
 
 
 @app.route("/dashboard")
@@ -272,13 +445,16 @@ def dashboard():
 # -----------------------------
 # Logout
 # -----------------------------
-@app.route("/logout")
+@app.route("/logout", methods=["GET","POST"])
 def logout():
-
-    session.pop("user", None)
-
+    if request.method == "GET":
+        return render_template("logout.html", token=form_token())
+    if not form_csrf_ok():
+        abort(403)
+    if session.get("scan_token"):
+        capture_manager.stop(session["scan_token"])
+    session.clear()
     return redirect(url_for("home"))
-
 
 # -----------------------------
 # Run App

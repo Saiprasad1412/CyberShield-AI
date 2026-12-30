@@ -1,3 +1,24 @@
+# CyberShield AI v2 — local research preview
+
+A modular, permission-based network flow analysis and research anomaly scoring tool.
+The original KDD model remains accessible as a historical compatibility feature.
+The current detector is a Random Forest research benchmark, not a production IDS.
+
+## Start the local preview (Windows)
+Use the D-drive checkout and its Python 3.12 environment:
+```powershell
+cd D:\Network-Anomaly-Detection
+.\Start-Preview.ps1
+```
+Open http://127.0.0.1:4290/. The demo sample and authorized PCAP upload work with no
+driver. Live capture requires separately installed Npcap and explicit consent at
+Start Scan. See docs/ARCHITECTURE.md and docs/MODEL_EVALUATION.md.
+Use requirements.txt for the application, requirements-local.txt for Scapy,
+requirements-research.txt for the benchmark. No credentials, PCAPs or training
+CSV are committed. Run tests with python -m unittest discover -s tests -v in the
+D-drive environment.
+
+## Legacy baseline (preserved below)
 # CyberShield AI — Intelligent Network Traffic Anomaly Detection
 
 Academic project: machine-learning prototype for classifying network traffic as normal or attack-like from 15 selected KDD Cup 1999 features. The Flask interface includes sign-in, prediction, and a feature/chart view. A trained CatBoost classifier is included, as is the original training notebook with execution outputs cleared for publication.

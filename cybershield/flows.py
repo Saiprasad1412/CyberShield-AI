@@ -43,8 +43,11 @@ class Flow:
     fin_count: int = 0
     rst_count: int = 0
     ack_count: int = 0
+    packet_timestamps: list[float] | None = None
 
     def record(self, timestamp: float, length: int, source: tuple, flags: int = 0):
+        if self.packet_timestamps is not None:
+            self.packet_timestamps.append(timestamp)
         self.first_seen = min(self.first_seen, timestamp)
         self.last_seen = max(self.last_seen, timestamp)
         if source == (self.source_ip, self.source_port):
@@ -60,6 +63,8 @@ class Flow:
 
     def result(self):
         result = asdict(self)
+        if self.packet_timestamps is None:
+            result.pop("packet_timestamps")
         duration = max(0.0, self.last_seen - self.first_seen)
         total_packets = self.forward_packets + self.reverse_packets
         total_bytes = self.forward_bytes + self.reverse_bytes
@@ -70,15 +75,15 @@ class Flow:
         return result
 
 
-def _pcap_records(data: bytes) -> Iterable[tuple[float, bytes, int]]:
-    if not 24 <= len(data) <= MAX_CAPTURE_BYTES:
-        raise CaptureError("Capture must be a non-empty classic PCAP file of at most 10 MiB.")
+def _pcap_records(data: bytes, max_capture_bytes: int, max_packets: int) -> Iterable[tuple[float, bytes, int]]:
+    if not 24 <= len(data) <= max_capture_bytes:
+        raise CaptureError(f"Capture must be a classic PCAP file of at most {max_capture_bytes // (1024 * 1024)} MiB.")
     magic = _MAGIC.get(data[:4])
     if not magic:
         raise CaptureError("Unsupported file format. Use a classic PCAP capture (not PCAPNG).")
     order, scale = magic
     major, minor, _, _, snaplen, linktype = struct.unpack_from(order + "HHIIII", data, 4)
-    if (major, minor) != (2, 4) or not 1 <= snaplen <= MAX_CAPTURE_BYTES:
+    if (major, minor) != (2, 4) or not 1 <= snaplen <= max_capture_bytes:
         raise CaptureError("Invalid PCAP header.")
     if linktype not in (1, 101, 228, 229):
         raise CaptureError("Unsupported link type. Use Ethernet or raw IPv4/IPv6 PCAP.")
@@ -93,8 +98,8 @@ def _pcap_records(data: bytes) -> Iterable[tuple[float, bytes, int]]:
                 or captured_length > len(data) - offset):
             raise CaptureError("Invalid or truncated PCAP packet.")
         packet_count += 1
-        if packet_count > MAX_PACKETS:
-            raise CaptureError("Capture exceeds the 50,000-packet analysis limit.")
+        if packet_count > max_packets:
+            raise CaptureError(f"Capture exceeds the {max_packets:,d}-packet analysis limit.")
         packet = data[offset:offset + captured_length]
         offset += captured_length
         yield seconds + fraction / scale, packet, linktype
@@ -123,42 +128,66 @@ def _packet_metadata(packet: bytes, linktype: int):
     return (str(ipaddress.ip_address(network.src)), transport.sport), (str(ipaddress.ip_address(network.dst)), transport.dport), protocol, len(network), flags
 
 
-def analyze_pcap(data: bytes) -> dict:
-    """Return metadata only. No payload bytes, files, or external requests."""
-    active: dict[tuple, Flow] = {}
-    completed = []
-    total = skipped = supported = 0
-    for timestamp, packet, linktype in _pcap_records(data):
-        total += 1
+class FlowAccumulator:
+    """The single aggregation implementation shared by offline and local capture."""
+    def __init__(self, max_flows=MAX_FLOWS, *, include_timestamps=False):
+        self.active: dict[tuple, Flow] = {}
+        self.completed = []
+        self.total = self.skipped = self.supported = 0
+        self.max_flows = max_flows
+        self.include_timestamps = include_timestamps
+
+    def observe(self, timestamp, packet, linktype):
+        self.total += 1
         try:
             meta = _packet_metadata(packet, linktype)
         except (dpkt.UnpackError, ValueError, IndexError, struct.error):
             meta = None
         if meta is None:
-            skipped += 1
-            continue
+            self.skipped += 1
+            return
         source, dest, protocol, length, flags = meta
-        supported += 1
+        self.supported += 1
         key = (protocol, *sorted((source, dest)))
-        flow = active.get(key)
+        flow = self.active.get(key)
         if flow and timestamp - flow.last_seen > IDLE_SECONDS:
-            completed.append(flow)
+            self.completed.append(flow)
+            del self.active[key]
             flow = None
         if not flow:
-            if len(active) + len(completed) >= MAX_FLOWS:
-                raise CaptureError("Capture exceeds the 10,000-flow analysis limit.")
-            flow = Flow(source[0], source[1], dest[0], dest[1], protocol, timestamp, timestamp)
-            active[key] = flow
+            if len(self.active) + len(self.completed) >= self.max_flows:
+                raise CaptureError(f"Capture exceeds the {self.max_flows:,d}-flow analysis limit.")
+            flow = Flow(source[0], source[1], dest[0], dest[1], protocol, timestamp, timestamp,
+                        packet_timestamps=[] if self.include_timestamps else None)
+            self.active[key] = flow
         flow.record(timestamp, length, source, flags)
-    flows = [f.result() for f in completed + list(active.values())]
-    flows.sort(key=lambda f: (f["first_seen"], f["source_ip"], f["source_port"]))
-    return {"schema": SCHEMA_VERSION, "packets_observed": total, "packets_supported": supported,
-            "packets_skipped": skipped, "flow_count": len(flows), "flows": flows,
-            "classification_available": False, "limitations": [
-                "Only captured TCP/UDP Ethernet or raw-IP traffic is counted; unsupported or fragmented packets may be skipped.",
-                "Flow direction is the first observed endpoint, not proof of initiator identity.",
-                "No compatible trained flow model yet; these are measurements, not security verdicts."]}
 
+    def result(self):
+        flows = [f.result() for f in self.completed + list(self.active.values())]
+        flows.sort(key=lambda f: (f["first_seen"], f["source_ip"], f["source_port"]))
+        return {"schema": SCHEMA_VERSION, "packets_observed": self.total,
+                "packets_supported": self.supported, "packets_skipped": self.skipped,
+                "flow_count": len(flows), "flows": flows,
+                "classification_available": False, "limitations": [
+            "Only captured TCP/UDP Ethernet or raw-IP traffic is counted; unsupported or fragmented packets may be skipped.",
+            "Flow direction is the first observed endpoint, not proof of initiator identity.",
+            "No compatible validated production flow model yet; these are measurements, not security verdicts."]}
+
+
+def analyze_pcap(data: bytes, *, max_capture_bytes=MAX_CAPTURE_BYTES, max_packets=MAX_PACKETS,
+                 max_flows=MAX_FLOWS, include_timestamps=False, research_prefix_packets=None) -> dict:
+    """Return metadata only. No payload bytes, files, or external requests."""
+    accumulator = FlowAccumulator(max_flows, include_timestamps=include_timestamps)
+    records = _pcap_records(data, max_capture_bytes, max_packets)
+    if research_prefix_packets is not None:
+        from itertools import islice
+        records = islice(records, research_prefix_packets)
+    for timestamp, packet, linktype in records:
+        accumulator.observe(timestamp, packet, linktype)
+    output = accumulator.result()
+    if research_prefix_packets is not None:
+        output["research_prefix_packets"] = research_prefix_packets
+    return output
 
 def sample_capture() -> bytes:
     """Deterministic synthetic, offline documentation-address traffic; never transmitted."""

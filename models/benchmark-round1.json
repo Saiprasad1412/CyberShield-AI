@@ -1,0 +1,189 @@
+{
+  "schema": "flow-v1-log1p",
+  "model_features": [
+    "tcp",
+    "duration_seconds",
+    "forward_packets",
+    "reverse_packets",
+    "forward_bytes",
+    "reverse_bytes",
+    "syn_count",
+    "fin_count",
+    "rst_count",
+    "ack_count"
+  ],
+  "validation_models": {
+    "logistic": {
+      "pr_auc": 1.0,
+      "roc_auc": 1.0,
+      "precision": 1.0,
+      "recall": 0.9990248659190639,
+      "f1": 0.9995121951219512,
+      "false_positive_rate": 0.0,
+      "confusion_matrix": [
+        [
+          360,
+          0
+        ],
+        [
+          2,
+          2049
+        ]
+      ],
+      "threshold": 0.9093901461837208,
+      "fit_seconds": 0.21300049999263138
+    },
+    "random_forest": {
+      "pr_auc": 0.9999997623942298,
+      "roc_auc": 0.9999986456471098,
+      "precision": 1.0,
+      "recall": 0.999512432959532,
+      "f1": 0.9997561570348695,
+      "false_positive_rate": 0.0,
+      "confusion_matrix": [
+        [
+          360,
+          0
+        ],
+        [
+          1,
+          2050
+        ]
+      ],
+      "threshold": 0.6492655591099873,
+      "fit_seconds": 0.6137386000191327
+    },
+    "hist_gradient_boosting": {
+      "pr_auc": 1.0,
+      "roc_auc": 1.0,
+      "precision": 1.0,
+      "recall": 0.999512432959532,
+      "f1": 0.9997561570348695,
+      "false_positive_rate": 0.0,
+      "confusion_matrix": [
+        [
+          360,
+          0
+        ],
+        [
+          1,
+          2050
+        ]
+      ],
+      "threshold": 0.4265035525798374,
+      "fit_seconds": 0.31314600000041537
+    },
+    "catboost": {
+      "pr_auc": 0.9992691246508383,
+      "roc_auc": 0.9972222222222222,
+      "precision": 0.9995126705653021,
+      "recall": 1.0,
+      "f1": 0.999756275895686,
+      "false_positive_rate": 0.002777777777777778,
+      "confusion_matrix": [
+        [
+          359,
+          1
+        ],
+        [
+          0,
+          2051
+        ]
+      ],
+      "threshold": 0.03148032992782326,
+      "fit_seconds": 0.7028030999936163
+    },
+    "lightgbm": {
+      "pr_auc": 1.0,
+      "roc_auc": 1.0,
+      "precision": 1.0,
+      "recall": 0.999512432959532,
+      "f1": 0.9997561570348695,
+      "false_positive_rate": 0.0,
+      "confusion_matrix": [
+        [
+          360,
+          0
+        ],
+        [
+          1,
+          2050
+        ]
+      ],
+      "threshold": 0.7982430529579467,
+      "fit_seconds": 0.1761656999879051
+    },
+    "isolation_forest": {
+      "pr_auc": 0.9999997623942298,
+      "roc_auc": 0.9999986456471098,
+      "precision": 1.0,
+      "recall": 0.999512432959532,
+      "f1": 0.9997561570348695,
+      "false_positive_rate": 0.0,
+      "confusion_matrix": [
+        [
+          360,
+          0
+        ],
+        [
+          1,
+          2050
+        ]
+      ],
+      "threshold": 0.11517593159583539,
+      "fit_seconds": 0.18893199999001808
+    }
+  },
+  "selected": "catboost",
+  "heldout_test": {
+    "pr_auc": 0.8797762468482544,
+    "roc_auc": 0.780473217067736,
+    "precision": 0.7927461139896373,
+    "recall": 0.0678041214269887,
+    "f1": 0.12492345376607471,
+    "false_positive_rate": 0.03868471953578337,
+    "confusion_matrix": [
+      [
+        1988,
+        80
+      ],
+      [
+        4207,
+        306
+      ]
+    ],
+    "threshold": 0.03148032992782326
+  },
+  "latency_per_flow_ms_batch": 0.00042166843957425773,
+  "groups": {
+    "train": {
+      "captures": [
+        "CTU-IoT-Malware-Capture-3-1",
+        "CTU-IoT-Malware-Capture-42-1"
+      ],
+      "n": 29111,
+      "benign": 5539,
+      "malicious": 23572
+    },
+    "validation": {
+      "captures": [
+        "CTU-IoT-Malware-Capture-8-1"
+      ],
+      "n": 2411,
+      "benign": 360,
+      "malicious": 2051
+    },
+    "test": {
+      "captures": [
+        "CTU-Honeypot-Capture-4-1",
+        "CTU-IoT-Malware-Capture-20-1",
+        "CTU-IoT-Malware-Capture-34-1"
+      ],
+      "n": 6581,
+      "benign": 2068,
+      "malicious": 4513
+    }
+  },
+  "score_note": "Raw model scores, not calibrated probabilities.",
+  "deployment_gate": "Research benchmark only; real-device and broader independent validation required."
+}

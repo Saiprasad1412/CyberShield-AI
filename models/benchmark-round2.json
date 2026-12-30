@@ -1,0 +1,190 @@
+{
+  "schema": "flow-v1-log1p",
+  "model_features": [
+    "tcp",
+    "duration_seconds",
+    "forward_packets",
+    "reverse_packets",
+    "forward_bytes",
+    "reverse_bytes",
+    "syn_count",
+    "fin_count",
+    "rst_count",
+    "ack_count"
+  ],
+  "validation_models": {
+    "logistic": {
+      "pr_auc": 1.0,
+      "roc_auc": 1.0,
+      "precision": 0.9995126705653021,
+      "recall": 1.0,
+      "f1": 0.999756275895686,
+      "false_positive_rate": 0.004366812227074236,
+      "confusion_matrix": [
+        [
+          228,
+          1
+        ],
+        [
+          0,
+          2051
+        ]
+      ],
+      "threshold": 1.8605785726384558e-09,
+      "fit_seconds": 0.26982759998645633
+    },
+    "random_forest": {
+      "pr_auc": 1.0,
+      "roc_auc": 1.0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "false_positive_rate": 0.0,
+      "confusion_matrix": [
+        [
+          229,
+          0
+        ],
+        [
+          0,
+          2051
+        ]
+      ],
+      "threshold": 0.2780236187923593,
+      "fit_seconds": 0.8853692999982741
+    },
+    "hist_gradient_boosting": {
+      "pr_auc": 1.0,
+      "roc_auc": 1.0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "false_positive_rate": 0.0,
+      "confusion_matrix": [
+        [
+          229,
+          0
+        ],
+        [
+          0,
+          2051
+        ]
+      ],
+      "threshold": 0.2226175088040402,
+      "fit_seconds": 0.3494393000146374
+    },
+    "catboost": {
+      "pr_auc": 1.0,
+      "roc_auc": 1.0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "false_positive_rate": 0.0,
+      "confusion_matrix": [
+        [
+          229,
+          0
+        ],
+        [
+          0,
+          2051
+        ]
+      ],
+      "threshold": 0.22329056596955377,
+      "fit_seconds": 0.732722000015201
+    },
+    "lightgbm": {
+      "pr_auc": 1.0,
+      "roc_auc": 1.0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "false_positive_rate": 0.0,
+      "confusion_matrix": [
+        [
+          229,
+          0
+        ],
+        [
+          0,
+          2051
+        ]
+      ],
+      "threshold": 0.10431800700597363,
+      "fit_seconds": 0.20126950001576915
+    },
+    "isolation_forest": {
+      "pr_auc": 1.0,
+      "roc_auc": 1.0,
+      "precision": 1.0,
+      "recall": 0.999512432959532,
+      "f1": 0.9997561570348695,
+      "false_positive_rate": 0.0,
+      "confusion_matrix": [
+        [
+          229,
+          0
+        ],
+        [
+          1,
+          2050
+        ]
+      ],
+      "threshold": 0.1293824012768312,
+      "fit_seconds": 0.1852634999959264
+    }
+  },
+  "selected": "random_forest",
+  "heldout_test": {
+    "pr_auc": 0.967185219217896,
+    "roc_auc": 0.9058128521751992,
+    "precision": 0.9735436275756805,
+    "recall": 0.6591457113331037,
+    "f1": 0.7860737393447674,
+    "false_positive_rate": 0.10058027079303675,
+    "confusion_matrix": [
+      [
+        930,
+        104
+      ],
+      [
+        1979,
+        3827
+      ]
+    ],
+    "threshold": 0.2780236187923593
+  },
+  "latency_per_flow_ms_batch": 0.0036357163757287313,
+  "groups": {
+    "train": {
+      "captures": [
+        "CTU-Honeypot-Capture-4-1",
+        "CTU-IoT-Malware-Capture-20-1",
+        "CTU-IoT-Malware-Capture-3-1",
+        "CTU-IoT-Malware-Capture-34-1",
+        "CTU-IoT-Malware-Capture-42-1"
+      ],
+      "n": 35723,
+      "benign": 7638,
+      "malicious": 28085
+    },
+    "validation": {
+      "captures": [
+        "CTU-IoT-Malware-Capture-8-1"
+      ],
+      "n": 2280,
+      "benign": 229,
+      "malicious": 2051
+    },
+    "test": {
+      "captures": [
+        "CTU-IoT-Malware-Capture-1-1"
+      ],
+      "n": 6840,
+      "benign": 1034,
+      "malicious": 5806
+    }
+  },
+  "score_note": "Raw model scores, not calibrated probabilities.",
+  "deployment_gate": "Research benchmark only; real-device and broader independent validation required."
+}

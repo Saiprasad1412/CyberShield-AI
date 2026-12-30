@@ -27,3 +27,10 @@ Polished, compact security operations dashboard: scan status, flow/alert filters
 
 ## Phase 6 — verification and release
 Regression tests, model metrics, malformed uploads, authorization, agent stop/start, accessibility, browser test on local preview. Present local preview for approval. Push and Render redeploy only after explicit approval. No real network capture on Render.
+## Current checkpoint — local v2 preview
+- Phase 1 audit and phase 2 classic PCAP/sample extraction complete.
+- Phase 3 two independent research benchmarks completed. Round-2 Random Forest native JSON export and 1,000-vector prediction parity verified. Its holdout performance (precision 97.4%, recall 65.9%, PR-AUC 0.967, FPR 10.1%) is clearly disclosed; production security certification is not claimed.
+- Phase 4 consent-gated, own-interface local agent implemented. Simulated start/stop, missing driver, owner isolation and remote-origin rejection tested. Npcap is absent on this computer, so actual network capture requires the owner's driver-installation and per-session capture consent.
+- Phase 5 modern landing, scan workspace, experimental evidence, search/signal filter, owner-scoped optional history, reports, Model Lab, privacy page and local auth protections implemented. Existing manual classifier retained as optional historical compatibility.
+- Phase 6: 23 tests passed; desktop 1280px and mobile 390px key layouts checked in light/dark theme; local Edge sample produced 5 packets/2 flows, one suspicious research signal, explanation expansion, filtering and saved summary verified. Real local HTTP multipart synthetic PCAP upload returned 200, PDF and CSV returned 200 with correct media types. Browser file chooser needs extension file-access permission; no extra permissions were enabled. No actual private packet capture occurred. Existing MongoDB accounts/database untouched.
+- Original source D:\Project Copy and release branch main (7cbc718) still preserved. No push or redeploy until approved.
