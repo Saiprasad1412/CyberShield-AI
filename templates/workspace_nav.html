@@ -1,0 +1,13 @@
+{% from 'workspace_icons.html' import glyph %}
+<aside class="sidebar" aria-label="CyberShield workspace">
+<a class="rail-brand" href="{{ url_for('home') }}" aria-label="CyberShield AI home" title="CyberShield AI home"><img src="{{ url_for('static',filename='favicon.svg') }}" alt="" width="44" height="44"></a>
+<nav aria-label="Workspace">
+{% for page,label,short,icon in [('scan','Traffic analysis','Monitor','activity'),('scan_history','Scan history','History','history'),('model_lab','Model lab','Models','model'),('predict','Legacy prediction','Legacy','legacy')] %}
+<a class="rail-link{% if request.endpoint==page %} active{% endif %}" href="{{ url_for(page) }}" aria-label="{{ label }}" title="{{ label }}"{% if request.endpoint==page %} aria-current="page"{% endif %} data-nav-label="{{ label }}">{{ glyph(icon) }}<span>{{ short }}</span></a>
+{% endfor %}
+</nav>
+<div class="rail-bottom">
+<a class="rail-link" href="{{ url_for('privacy') }}" aria-label="Privacy and scope" title="Privacy and scope" data-nav-label="Privacy and scope">{{ glyph('shield') }}<span>Privacy</span></a>
+{% if session.get('user') %}<a class="rail-link" href="{{ url_for('logout') }}" aria-label="Sign out" title="Sign out">{{ glyph('exit') }}<span>Sign out</span></a>{% endif %}
+</div>
+</aside>

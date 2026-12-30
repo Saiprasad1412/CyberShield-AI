@@ -5,11 +5,11 @@
   try { theme = localStorage.getItem("cybershield-theme") === "light" ? "light" : "dark"; } catch {}
   function apply() {
     root.dataset.theme = theme;
-    toggle.setAttribute("aria-pressed", theme === "light" ? "true" : "false");
-    toggle.firstChild.textContent = theme === "dark" ? "☀ " : "☾ ";
+    if (toggle) toggle.setAttribute("aria-pressed", theme === "light" ? "true" : "false");
+    if (toggle && !toggle.querySelector("svg") && toggle.firstChild) toggle.firstChild.textContent = theme === "dark" ? "☀ " : "☾ ";
   }
   apply();
-  toggle.addEventListener("click", () => {
+  toggle?.addEventListener("click", () => {
     theme = theme === "dark" ? "light" : "dark";
     try { localStorage.setItem("cybershield-theme", theme); } catch {}
     apply();
@@ -30,6 +30,33 @@
 
   for (const form of document.querySelectorAll(".delete-summary")) {
     form.addEventListener("submit", e => { if (!window.confirm("Delete this saved scan summary?")) e.preventDefault(); });
+  }
+  const search = document.getElementById("workspace-search"), searchResults = document.getElementById("workspace-search-results");
+  if (search && searchResults) {
+    const routes = [...document.querySelectorAll("[data-nav-label]")].map(a => ({label:a.dataset.navLabel,href:a.getAttribute("href")}));
+    function showSearch() {
+      const query=search.value.trim().toLowerCase();
+      const matches=routes.filter(item=>!query || item.label.toLowerCase().includes(query));
+      const nodes=matches.map(item=>{const a=document.createElement("a");a.href=item.href;a.textContent=item.label;return a;});
+      const flowSearch=document.getElementById("flow-filter");
+      if(query && flowSearch){const b=document.createElement("button");b.type="button";b.textContent='Filter visible flows: '+search.value.trim();b.addEventListener("click",()=>{flowSearch.value=search.value.trim();flowSearch.dispatchEvent(new Event("input"));searchResults.hidden=true;flowSearch.focus();});nodes.push(b);}
+      if(!nodes.length){const p=document.createElement("p");p.textContent="No matching workspace pages.";nodes.push(p);}
+      searchResults.replaceChildren(...nodes);searchResults.hidden=false;
+    }
+    search.addEventListener("focus",showSearch);search.addEventListener("input",showSearch);
+    search.addEventListener("keydown",e=>{if(e.key==="Escape"){searchResults.hidden=true;search.blur();}if(e.key==="Enter"){e.preventDefault();searchResults.querySelector("a,button")?.click();}if(e.key==="ArrowDown"){e.preventDefault();searchResults.querySelector("a,button")?.focus();}});
+    document.addEventListener("keydown",e=>{if(e.key==="/"&&!e.ctrlKey&&!e.metaKey&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName)&&!document.activeElement?.isContentEditable){e.preventDefault();search.focus();}if(e.key==="Escape")searchResults.hidden=true;});
+    document.addEventListener("click",e=>{if(!e.target.closest(".workspace-search"))searchResults.hidden=true;});
+    searchResults.addEventListener("focusout",e=>{if(e.relatedTarget&&!e.relatedTarget.closest(".workspace-search"))searchResults.hidden=true;});
+  }
+  const historyTable=document.getElementById("history-table");
+  if(historyTable){
+    const rows=[...historyTable.tBodies[0].rows], buttons=[...document.querySelectorAll("[data-history-range]")], count=document.getElementById("history-count");
+    function filterHistory(range){const threshold=range==="all"?-Infinity:Date.now()-Number(range)*86400000;
+      let shown=0;rows.forEach(row=>{let stamp=Date.parse(row.dataset.created);row.hidden=range!=="all"&&(!Number.isFinite(stamp)||stamp<threshold);shown+=!row.hidden;});
+      count.textContent=shown+" / "+rows.length+" summaries";buttons.forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.historyRange===range)));
+    }
+    buttons.forEach(b=>b.addEventListener("click",()=>filterHistory(b.dataset.historyRange)));filterHistory("all");
   }
   const table = document.getElementById("flow-table");
   if (table) {

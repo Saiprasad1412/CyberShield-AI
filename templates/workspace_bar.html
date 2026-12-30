@@ -1,0 +1,13 @@
+{% from 'workspace_icons.html' import glyph %}
+<div class="workspace-bar" aria-label="Workspace toolbar">
+  <a class="workspace-wordmark" href="{{ url_for('home') }}">CyberShield <b>AI</b><span> / </span><small>Security console</small></a>
+  <div class="workspace-tools">
+    <div class="monitor-status" id="monitor-status" data-running="false" title="On-demand browser checking only"><i aria-hidden="true"></i><span id="monitor-label">Ready</span></div>
+    <div class="workspace-search">
+      <label class="visually-hidden" for="workspace-search">Search workspace</label>
+      <div class="search-box">{{ glyph('search') }}<input type="search" id="workspace-search" placeholder="Search workspace…" autocomplete="off" aria-controls="workspace-search-results"><kbd>/</kbd></div>
+      <div class="search-results" id="workspace-search-results" hidden></div>
+    </div>
+    <button id="theme" class="theme theme-icon" type="button" aria-label="Toggle color theme" aria-pressed="false">{{ glyph('theme') }}<span class="visually-hidden">Theme</span></button>
+  </div>
+</div>

@@ -1,0 +1,9 @@
+# Obsidian Signal — CyberShield AI UI design system
+
+Dark palette: base #080D17, surface #101A2A, brand #54C9FF, healthy #43E3B1, warning #F8C16C, critical error #FF7586, text #E8F0FF, muted #92A5BF. Critical red is reserved for actual application errors, not an invented intrusion classification. The light alternate keeps accessible blue and green accents. Surface elevation uses translucent fills, subtle gradients, hairline borders and 180ms transitions with reduced-motion support.
+
+Locally hosted Inter and JetBrains Mono variable fonts are from the official Google Fonts repository (ofl/inter and ofl/jetbrainsmono); their accompanying OFL licenses are included. Fonts and plots are local, not fetched from a third-party CDN.
+
+The workspace contains a fixed icon rail, search with slash shortcut, on-demand status indicator (pulses only during actual browser checks), range selection for the four measured probes, actual response timeline, completion count, first-to-last percentage change where a valid baseline exists, micro-sparklines, and a dense packet evidence table. History time ranges filter actual saved summaries (24h, 7d, 30d, all). No invented background live monitoring, packets, traffic volume, or historical comparison. On mobile the rail becomes a compact horizontal navigation. The optional PCAP model remains separate from browser connection checks.
+
+Verified locally: 32 backend and JavaScript tests; real Edge scan observed four response points, range selection reduced the chart to two points, KPI delta calculated from observed timing, both fonts loaded, global page search and flow filtering worked, authorized synthetic sample produced two flow rows, saved sample history range filtered actual summary, six model comparison rows rendered, dark/light themes and 390-pixel mobile layout had no document horizontal overflow. No Npcap or external deployment changes.

@@ -17,6 +17,8 @@ class BrowserDiagnosticsTests(unittest.TestCase):
                 self.assertEqual(response.status_code,200)
                 self.assertIn(b"Start browser check",response.data)
                 self.assertIn(b"browser-check.js",response.data)
+                for id in ("browser-reach-percent","browser-delta","reach-spark","response-spark","probe-chart","workspace-search","monitor-status"):
+                    self.assertIn(f'id="{id}"'.encode(),response.data)
                 self.assertNotIn(b"Npcap",response.data)
                 self.assertNotIn(b"live-form",response.data)
 if __name__=="__main__": unittest.main()
