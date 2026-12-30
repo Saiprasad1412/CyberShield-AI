@@ -18,8 +18,8 @@
         </div>
 
         <div class="nav-links">
-            <a href="/register" class="btn-outline">Register</a>
-            <a href="/login" class="btn-primary">Login</a>
+            {% if not demo_mode %}<a href="/register" class="btn-outline">Register</a>{% endif %}
+            <a href="{{ url_for('demo') if demo_mode else url_for('login') }}" class="btn-primary">{{ "Try Demo" if demo_mode else "Login" }}</a>
         </div>
     </nav>
 
@@ -38,17 +38,15 @@
             </h1>
 
             <p>
-                Secure your network infrastructure using advanced Machine Learning
-                and CatBoost-based anomaly detection capable of identifying cyber
-                threats with over 99% accuracy.
+                Explore a CatBoost-based traffic classification prototype trained on historical network records.
             </p>
 
             <div class="hero-buttons">
-                <a href="/register" class="btn-primary">
+                <a href="{{ url_for('demo') if demo_mode else url_for('register') }}" class="btn-primary">
                     Get Started
                 </a>
 
-                <a href="/login" class="btn-secondary">
+                <a href="{{ url_for('demo') if demo_mode else url_for('login') }}" class="btn-secondary">
                     Explore Dashboard
                 </a>
             </div>
@@ -57,12 +55,13 @@
 
     </section>
 
+    {% if demo_mode %}<section class="about"><div class="about-card"><p>Public portfolio demo. No account, camera, passwords or live network data are collected. This is a historical-data classifier, not a production security service.</p></div></section>{% endif %}
     <!-- Statistics -->
     <section class="stats">
 
         <div class="stat-card">
-            <h2>99%+</h2>
-            <p>Detection Accuracy</p>
+            <h2>15</h2>
+            <p>Input Features</p>
         </div>
 
         <div class="stat-card">
@@ -76,7 +75,7 @@
         </div>
 
         <div class="stat-card">
-            <h2>Real-Time</h2>
+            <h2>On Demand</h2>
             <p>Threat Analysis</p>
         </div>
 
@@ -95,14 +94,11 @@
                 Traditional intrusion detection systems struggle against modern
                 cyber attacks. Our intelligent anomaly detection framework uses
                 Machine Learning techniques trained on the KDD Cup 1999 dataset
-                to identify malicious traffic patterns with exceptional accuracy.
+                to identify malicious traffic patterns in historical data.
             </p>
 
             <p>
-                Decision Trees, Random Forest, Gradient Boosting and CatBoost
-                algorithms are evaluated. CatBoost achieves superior performance,
-                exceeding 99% detection accuracy while maintaining scalability
-                and efficiency for real-world deployment.
+                This educational prototype uses a saved CatBoost model. Current production-network performance has not been validated.
             </p>
 
         </div>

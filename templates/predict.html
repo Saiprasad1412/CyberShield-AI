@@ -55,9 +55,11 @@
         <div class="card-header">
           <h2>Threat Analysis Input</h2>
 
-          <p>Fill in the network attributes below.</p>
+          <p>Use a historical sample or enter the 15 trained numeric features. Service and protocol type use training-set integer codes; rates range from 0 to 1.</p>
         </div>
 
+        <p><a href="{{ url_for('predict', sample='normal') }}">Load normal sample</a> &nbsp; | &nbsp; <a href="{{ url_for('predict', sample='attack') }}">Load attack sample</a></p>
+        {% if error %}<p role="alert">{{ error }}</p>{% endif %}
         <form method="POST">
           <div class="form-grid">
             {% for feature in features %}
@@ -69,6 +71,7 @@
                 type="number"
                 step="any"
                 name="{{ feature }}"
+                value="{{ sample.get(feature, '') }}"
                 placeholder="Enter {{ feature }}"
                 required
               />
@@ -92,8 +95,7 @@
           <h3>🚨 Attack Detected</h3>
 
           <p class="prediction-message">
-            Suspicious network traffic has been detected. Please investigate the
-            network activity immediately.
+            The model classified the supplied sample as attack-like. This is not a verified live threat.
           </p>
 
           {% else %}
@@ -101,8 +103,7 @@
           <h3>✅ Normal Traffic</h3>
 
           <p class="prediction-message">
-            No malicious activity detected. The analyzed network traffic appears
-            safe.
+            The model classified the supplied sample as normal. This does not establish network safety.
           </p>
 
           {% endif %}

@@ -1,12 +1,18 @@
 from flask import Flask, render_template, request, redirect, url_for, session
 from catboost import CatBoostClassifier
 import pandas as pd
+import matplotlib
+matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 import seaborn as sns
 import io
 import base64
+import math
+from functools import lru_cache
+from pathlib import Path
+import json
 
-from database import users  # MongoDB collection
+
 from flask_bcrypt import Bcrypt
 
 # -----------------------------
@@ -17,6 +23,13 @@ import os
 from dotenv import load_dotenv
 load_dotenv()
 app.secret_key = os.environ["FLASK_SECRET_KEY"]
+DEMO_MODE = os.environ.get("CYBERSHIELD_DEMO", "0") == "1"
+app.config.update(SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Lax", SESSION_COOKIE_SECURE=os.environ.get("RENDER") == "true", MAX_CONTENT_LENGTH=16384)
+app.jinja_env.globals["demo_mode"] = DEMO_MODE
+if not DEMO_MODE:
+    from database import users
+else:
+    users = None
 
 bcrypt = Bcrypt(app)
 
@@ -24,7 +37,8 @@ bcrypt = Bcrypt(app)
 # Load CatBoost Model
 # -----------------------------
 model = CatBoostClassifier()
-model.load_model("catboost_anomaly_model.cbm")
+model.load_model(str(Path(__file__).with_name("catboost_anomaly_model.cbm")))
+SAMPLES = json.loads(Path(__file__).with_name("demo_samples.json").read_text())
 
 # -----------------------------
 # Top Features
@@ -68,6 +82,8 @@ def home():
 # -----------------------------
 @app.route("/register", methods=["GET", "POST"])
 def register():
+    if DEMO_MODE:
+        return redirect(url_for("demo")) if request.method == "GET" else ("Registration disabled in public demo", 403)
     if request.method == "POST":
 
         username = request.form["username"]
@@ -98,6 +114,8 @@ def register():
 # -----------------------------
 @app.route("/login", methods=["GET", "POST"])
 def login():
+    if DEMO_MODE:
+        return redirect(url_for("demo")) if request.method == "GET" else ("Account login disabled in public demo", 403)
 
     if request.method == "POST":
 
@@ -121,60 +139,61 @@ def login():
 # -----------------------------
 # Predict
 # -----------------------------
+@app.get("/healthz")
+def health():
+    return {"status": "ok", "mode": "demo" if DEMO_MODE else "local"}
+
+@app.get("/demo")
+def demo():
+    if not DEMO_MODE:
+        return redirect(url_for("login"))
+    session.clear()
+    session["user"] = "Demo visitor"
+    return redirect(url_for("dashboard"))
+
 @app.route("/predict", methods=["GET", "POST"])
 def predict():
-
     if "user" not in session:
         return redirect(url_for("login"))
-
     prediction = None
-
+    error = None
+    sample = SAMPLES.get(request.args.get("sample", ""), {})
     if request.method == "POST":
-
         try:
-
             input_data = []
-
             for feature in top_features:
-
                 value = request.form.get(feature)
-
-                if value == "" or value is None:
-                    value = 0
-
-                input_data.append(float(value))
-
+                if value is None or value == "":
+                    raise ValueError("Missing input")
+                val = float(value)
+                if not math.isfinite(val) or val < 0 or val > 1e12 or ("rate" in feature and val > 1):
+                    raise ValueError("Invalid value")
+                if "rate" not in feature and not val.is_integer():
+                    raise ValueError("Expected integer")
+                input_data.append(val)
             df = pd.DataFrame([input_data], columns=top_features)
-
-            pred = model.predict(df)[0]
-
+            pred = model.predict(df, thread_count=1)[0]
             prediction = "Attack Detected" if pred == 1 else "Normal Traffic"
-
-        except Exception as e:
-
+        except (ValueError, TypeError):
+            error = "Enter valid non-negative numeric feature values. Rates must be between 0 and 1."
+        except Exception:
             app.logger.exception("Prediction failed")
-            prediction = "Prediction unavailable. Check the feature values."
-
-    return render_template(
-        "predict.html",
-        features=top_features,
-        prediction=prediction
-    )
-
+            error = "Prediction unavailable. Check the feature values."
+    return render_template("predict.html", features=top_features, prediction=prediction, error=error, sample=sample)
 
 # -----------------------------
 # Charts
 # -----------------------------
-@app.route("/charts")
-def charts():
-
-    importance = [10, 9, 8, 7, 6, 6, 5, 5, 4, 4, 3, 3, 2, 2, 1]
+@lru_cache(maxsize=1)
+def feature_chart():
+    importance = model.get_feature_importance()
 
     plt.figure(figsize=(8, 5))
 
-    sns.barplot(x=importance, y=top_features, palette="viridis")
+    sns.barplot(x=importance, y=top_features, hue=top_features, palette="viridis", legend=False)
 
-    plt.title("Feature Importance")
+    plt.title("Saved CatBoost Model Feature Importance")
+    plt.tight_layout()
 
     img = io.BytesIO()
 
@@ -186,7 +205,11 @@ def charts():
 
     plt.close()
 
-    return render_template("charts.html", plot_url=plot_url)
+    return plot_url
+
+@app.route("/charts")
+def charts():
+    return render_template("charts.html", plot_url=feature_chart())
 
 @app.route("/dashboard")
 def dashboard():

@@ -1,0 +1,36 @@
+{
+  "normal": {
+    "count": 8.0,
+    "src_bytes": 181.0,
+    "dst_bytes": 5450.0,
+    "dst_host_same_src_port_rate": 0.11,
+    "service": 22.0,
+    "protocol_type": 1.0,
+    "dst_host_serror_rate": 0.0,
+    "hot": 0.0,
+    "dst_host_srv_serror_rate": 0.0,
+    "dst_host_same_srv_rate": 1.0,
+    "dst_host_count": 9.0,
+    "dst_host_srv_count": 9.0,
+    "dst_host_srv_diff_host_rate": 0.0,
+    "wrong_fragment": 0.0,
+    "dst_host_rerror_rate": 0.0
+  },
+  "attack": {
+    "count": 1.0,
+    "src_bytes": 1511.0,
+    "dst_bytes": 2957.0,
+    "dst_host_same_src_port_rate": 1.0,
+    "service": 56.0,
+    "protocol_type": 1.0,
+    "dst_host_serror_rate": 0.0,
+    "hot": 3.0,
+    "dst_host_srv_serror_rate": 0.0,
+    "dst_host_same_srv_rate": 1.0,
+    "dst_host_count": 1.0,
+    "dst_host_srv_count": 3.0,
+    "dst_host_srv_diff_host_rate": 0.67,
+    "wrong_fragment": 0.0,
+    "dst_host_rerror_rate": 0.0
+  }
+}
