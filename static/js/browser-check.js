@@ -25,7 +25,8 @@ if(typeof document !== "undefined") (() => {
   const $=id=>document.getElementById(id);
   const start=$("browser-start"); if(!start) return;
   const stop=$("browser-stop"), status=$("browser-status"), result=$("browser-result"), download=$("browser-export");
-  let active=null, report=null, trace=[], range=4;
+  let active=null, report=null, trace=[], range=4, requestId=null;
+  const save=$("save-browser-check"), saveStatus=$("save-browser-status");
   const NS="http://www.w3.org/2000/svg";
   const svgNode=(name,attrs={},text)=>{const el=document.createElementNS(NS,name);Object.entries(attrs).forEach(([k,v])=>el.setAttribute(k,String(v)));if(text!==undefined)el.textContent=text;return el;};
   function monitoring(running){const badge=$("monitor-status"),label=$("monitor-label");if(badge){badge.dataset.running=String(running);label.textContent=running?"Live Monitoring":"Ready";}}
@@ -102,6 +103,7 @@ if(typeof document !== "undefined") (() => {
     $("browser-reasons").replaceChildren(...a.reasons.map(reason=>{const li=document.createElement("li");li.textContent=reason;return li;}));
     $("browser-estimates").replaceChildren(...notes.flatMap(([key,value])=>{const dt=document.createElement("dt"),dd=document.createElement("dd");dt.textContent=key;dd.textContent=value;return [dt,dd];}));
     result.hidden=false;download.disabled=false;
+    requestId=Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,"0")).join("");if(save){save.disabled=false;saveStatus.textContent="";}
     report={scope:"Current browser connection to CyberShield only; no device packet capture or malware verdict",created_at:new Date().toISOString(),...a, samples, browser_estimates:Object.fromEntries(notes)};
   }
   start.addEventListener("click",async()=>{
@@ -119,5 +121,6 @@ if(typeof document !== "undefined") (() => {
     finally{if(active===run){active=null;start.disabled=false;stop.disabled=true;monitoring(false);}}
   });
   stop.addEventListener("click",()=>{if(active){active.cancelled=true;active.controller?.abort();status.textContent="Check stopped. Start again when ready.";stop.disabled=true;}});
+  if(save)save.addEventListener("click",async()=>{if(!report||save.disabled)return;const id=requestId;save.disabled=true;saveStatus.textContent="Saving…";try{const response=await fetch("/history/browser/save",{method:"POST",headers:{"Content-Type":"application/json","X-CSRF-Token":save.dataset.csrf},body:JSON.stringify({request_id:id,samples:report.samples,transport:report.transport})});if(!response.ok)throw new Error();if(requestId===id)saveStatus.textContent="Saved to history.";}catch{if(requestId===id){saveStatus.textContent="Could not save. Retry.";save.disabled=false;}}});
   download.addEventListener("click",()=>{if(!report)return;const url=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:"application/json"}));const a=document.createElement("a");a.href=url;a.download="cybershield-browser-check.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
 })();

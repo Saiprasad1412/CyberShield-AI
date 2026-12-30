@@ -1,7 +1,7 @@
 # CyberShield AI v2 — local research preview
 
 A modular, permission-based network flow analysis and research anomaly scoring tool.
-The original KDD model remains accessible as a historical compatibility feature.
+The original KDD model is archived in Git; its manual prediction screens are retired.
 The current detector is a Random Forest research benchmark, not a production IDS.
 
 ## Start the local preview (Windows)
@@ -10,7 +10,7 @@ Use the D-drive checkout and its Python 3.12 environment:
 cd D:\Network-Anomaly-Detection
 .\Start-Preview.ps1
 ```
-Open http://127.0.0.1:4290/. Browser connection diagnostics, the demo sample and authorized PCAP upload require no driver. Browser checks are limited to this app connection and cannot detect device-wide intrusions. The experimental local capture backend is not exposed in the user interface or enabled by the preview launcher. See docs/ARCHITECTURE.md and docs/MODEL_EVALUATION.md.
+Open http://127.0.0.1:4290/. Browser connection diagnostics, the demo sample and authorized PCAP upload require no driver. Browser checks are limited to this app connection and cannot detect device-wide intrusions. The experimental local capture backend is not exposed in the user interface or enabled by the preview launcher. Guests can check their browser without signing in; accounts are needed to save optional private summaries. Local preview uses isolated SQLite accounts and history. Hosted persistent accounts and history require a dedicated configured CYBERSHIELD_MONGO_URI; do not enable ephemeral account storage on Render. See docs/ARCHITECTURE.md and docs/MODEL_EVALUATION.md.
 Use requirements.txt for the application, requirements-local.txt for Scapy,
 requirements-research.txt for the benchmark. No credentials, PCAPs or training
 CSV are committed. Run tests with python -m unittest discover -s tests -v in the

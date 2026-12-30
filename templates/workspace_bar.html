@@ -1,13 +1,14 @@
 {% from 'workspace_icons.html' import glyph %}
 <div class="workspace-bar" aria-label="Workspace toolbar">
-  <a class="workspace-wordmark" href="{{ url_for('home') }}">CyberShield <b>AI</b><span> / </span><small>Security console</small></a>
+  <div class="workspace-identity"><a class="workspace-wordmark" href="{{ url_for('home') }}">CyberShield <b>AI</b></a><span class="workspace-divider"></span><span class="workspace-current">{{ {'home':'Overview','scan':'Network observatory','scan_history':'Scan history','model_lab':'Model lab','privacy':'Privacy','login':'Sign in','register':'Create account','logout':'Sign out'}.get(request.endpoint,'Workspace') }}</span></div>
   <div class="workspace-tools">
-    <div class="monitor-status" id="monitor-status" data-running="false" title="On-demand browser checking only"><i aria-hidden="true"></i><span id="monitor-label">Ready</span></div>
+    {% if request.endpoint=='scan' %}<div class="monitor-status" id="monitor-status" data-running="false" title="On-demand browser checking only"><i aria-hidden="true"></i><span id="monitor-label">Ready</span></div>{% endif %}
     <div class="workspace-search">
       <label class="visually-hidden" for="workspace-search">Search workspace</label>
       <div class="search-box">{{ glyph('search') }}<input type="search" id="workspace-search" placeholder="Search workspace…" autocomplete="off" aria-controls="workspace-search-results"><kbd>/</kbd></div>
       <div class="search-results" id="workspace-search-results" hidden></div>
     </div>
     <button id="theme" class="theme theme-icon" type="button" aria-label="Toggle color theme" aria-pressed="false">{{ glyph('theme') }}<span class="visually-hidden">Theme</span></button>
+  {% if signed_in %}<div class="account-chip" title="{{ session.get('user') }}"><span class="account-avatar">{{ session.get('user','U')[:1]|upper }}</span><span class="account-chip-label">{{ session.get('user') }}</span></div>{% else %}<span class="guest-chip"><i></i>Guest</span>{% endif %}
   </div>
 </div>

@@ -2,12 +2,12 @@
 <aside class="sidebar" aria-label="CyberShield workspace">
 <a class="rail-brand{% if request.endpoint=='home' %} home-active{% endif %}" href="{{ url_for('home') }}" aria-label="CyberShield AI home" title="CyberShield AI home"{% if request.endpoint=='home' %} aria-current="page"{% endif %}><img src="{{ url_for('static',filename='favicon.svg') }}" alt="" width="44" height="44"></a>
 <nav aria-label="Workspace">
-{% for page,label,short,icon in [('scan','Traffic analysis','Monitor','activity'),('scan_history','Scan history','History','history'),('model_lab','Model lab','Models','model'),('predict','Legacy prediction','Legacy','legacy')] %}
-<a class="rail-link{% if request.endpoint==page %} active{% endif %}" href="{{ url_for('demo',view={'scan_history':'history','predict':'legacy'}.get(page,'scan')) if demo_mode and not session.get('user') and page in ('scan','scan_history','predict') else url_for(page) }}" aria-label="{{ label }}" title="{{ label }}"{% if request.endpoint==page %} aria-current="page"{% endif %} data-nav-label="{{ label }}">{{ glyph(icon) }}<span>{{ short }}</span></a>
+{% for page,label,short,icon in [('scan','Traffic analysis','Monitor','activity'),('scan_history','Scan history','History','history'),('model_lab','Model lab','Models','model')] %}
+<a class="rail-link{% if request.endpoint==page %} active{% endif %}" href="{{ url_for('demo',view={'scan_history':'history'}.get(page,'scan')) if demo_mode and not session.get('user') and page in ('scan','scan_history') else url_for(page) }}" aria-label="{{ label }}" title="{{ label }}"{% if request.endpoint==page %} aria-current="page"{% endif %} data-nav-label="{{ label }}">{{ glyph(icon) }}<span>{{ short }}</span></a>
 {% endfor %}
 </nav>
 <div class="rail-bottom">
 <a class="rail-link{% if request.endpoint=='privacy' %} active{% endif %}" href="{{ url_for('privacy') }}"{% if request.endpoint=='privacy' %} aria-current="page"{% endif %} aria-label="Privacy and scope" title="Privacy and scope" data-nav-label="Privacy and scope">{{ glyph('shield') }}<span>Privacy</span></a>
-{% if session.get('user') %}<a class="rail-link{% if request.endpoint=='logout' %} active{% endif %}" href="{{ url_for('logout') }}"{% if request.endpoint=='logout' %} aria-current="page"{% endif %} aria-label="Sign out" title="Sign out">{{ glyph('exit') }}<span>Sign out</span></a>{% endif %}
+{% if signed_in %}<a class="rail-link{% if request.endpoint=='logout' %} active{% endif %}" href="{{ url_for('logout') }}"{% if request.endpoint=='logout' %} aria-current="page"{% endif %} aria-label="Sign out" title="Sign out">{{ glyph('exit') }}<span>Sign out</span></a>{% else %}<a class="rail-link" href="{{ url_for('login') }}" aria-label="Sign in" title="Sign in" data-nav-label="Sign in">{{ glyph('enter') }}<span>Sign in</span></a>{% endif %}
 </div>
 </aside>

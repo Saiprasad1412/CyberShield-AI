@@ -12,6 +12,7 @@ $env:FLASK_SECRET_KEY = [Convert]::ToHexString([Security.Cryptography.RandomNumb
 $env:CYBERSHIELD_DEMO = "1"
 $env:CYBERSHIELD_LOCAL_CAPTURE = "0"
 $env:CYBERSHIELD_HISTORY_DB = Join-Path $cache "scan-history.db"
+$env:CYBERSHIELD_ACCOUNT_DB = Join-Path $cache "accounts.db"
 $env:RENDER = "false"
 Write-Host "CyberShield AI local preview: http://127.0.0.1:4290/"
 Write-Host "Browser diagnostics need no driver. Press Ctrl+C to stop the preview."

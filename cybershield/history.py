@@ -87,3 +87,18 @@ def pdf_report(row):
     c.setFillColor(HexColor("#67808c"));c.setFont("Helvetica",9);c.drawString(42,44,"CyberShield AI | Research and educational monitoring | 1")
     c.showPage();c.save();buf.seek(0)
     return buf
+
+class MongoHistoryStore:
+    """Cloud equivalent of aggregate SQLite history, isolated by owner."""
+    def __init__(self, uri):
+        from cybershield.accounts import mongo_database
+        self.rows=mongo_database(uri)["flow_summaries"]
+    def save(self,owner,source,result):
+        scan_id=uuid.uuid4().hex
+        self.rows.insert_one({"_id":scan_id,"id":scan_id,"owner":owner,"created":datetime.now(timezone.utc).isoformat(),"source":source,"packets":int(result["packets_observed"]),"supported":int(result["packets_supported"]),"skipped":int(result["packets_skipped"]),"flows":int(result["flow_count"]),"schema":result["schema"]})
+        excess=[r["_id"] for r in self.rows.find({"owner":owner},{"_id":1}).sort("created",-1).skip(100)]
+        if excess:self.rows.delete_many({"owner":owner,"_id":{"$in":excess}})
+        return scan_id
+    def list(self,owner):return list(self.rows.find({"owner":owner},{"_id":0,"owner":0}).sort("created",-1).limit(100))
+    def get(self,owner,scan_id):return self.rows.find_one({"owner":owner,"_id":scan_id},{"_id":0,"owner":0})
+    def delete(self,owner,scan_id):return self.rows.delete_one({"owner":owner,"_id":scan_id}).deleted_count==1

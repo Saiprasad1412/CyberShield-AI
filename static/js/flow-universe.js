@@ -39,18 +39,19 @@ if(typeof document!=="undefined")(()=>{
   function draw(){
     if(w<2||h<2)return;
     ctx.clearRect(0,0,w,h);
-    const halo=ctx.createRadialGradient(w/2,h/2,2,w/2,h/2,Math.min(w,h)*.48);halo.addColorStop(0,"#1f729141");halo.addColorStop(.65,"#12425c22");halo.addColorStop(1,"#0b172900");
+    const light=document.documentElement.dataset.theme==="light";
+    const halo=ctx.createRadialGradient(w/2,h/2,2,w/2,h/2,Math.min(w,h)*.48);halo.addColorStop(0,light?"#2698c44d":"#1f72915e");halo.addColorStop(.65,light?"#54b8df25":"#12425c30");halo.addColorStop(1,"#0b172900");
     ctx.fillStyle=halo;ctx.fillRect(0,0,w,h);
     const pr=p=>project(p,yaw,pitch,w,h);
-    ctx.lineWidth=.65;ctx.strokeStyle="#58b6e22c";
+    ctx.lineWidth=1.05;ctx.strokeStyle=light?"#2584b167":"#65c8f75c";
     for(const ring of rings){ctx.beginPath();ring.forEach((p,i)=>{const q=pr(p);i?ctx.lineTo(q.x,q.y):ctx.moveTo(q.x,q.y);});ctx.stroke();}
-    for(const p of sparkles){const q=pr(p);ctx.beginPath();ctx.arc(q.x,q.y,Math.max(.8,q.scale*(q.z>0?1.8:1)),0,Math.PI*2);ctx.fillStyle=q.z>0?"#83d6ff68":"#4c83ab42";ctx.fill();}
+    for(const p of sparkles){const q=pr(p);ctx.beginPath();ctx.arc(q.x,q.y,Math.max(.8,q.scale*(q.z>0?1.8:1)),0,Math.PI*2);ctx.fillStyle=light?(q.z>0?"#1777ae9c":"#437da55c"):(q.z>0?"#83d6ffb0":"#4c83ab68");ctx.fill();}
     points=nodes.map(node=>pr(node.p));
     links.forEach(([a,b],index)=>{
       const p=points[a],q=points[b],active=a===selected||b===selected;
-      ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(q.x,q.y);ctx.strokeStyle=active?"#6de6d4bd":"#65baf47b";ctx.lineWidth=active?1.9:1.2;ctx.shadowColor="#59d9ff";ctx.shadowBlur=active?10:4;ctx.stroke();ctx.shadowBlur=0;
+      ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(q.x,q.y);ctx.strokeStyle=light?(active?"#078f989f":"#2d88c5a3"):(active?"#6de6d4ee":"#65baf4ac");ctx.lineWidth=active?1.9:1.2;ctx.shadowColor="#59d9ff";ctx.shadowBlur=active?10:4;ctx.stroke();ctx.shadowBlur=0;
       const t=(time*.00036+index*.31)%1,u=1-t,x=p.x*u+q.x*t,y=p.y*u+q.y*t;
-      ctx.beginPath();ctx.arc(x,y,active?3.7:2.5,0,Math.PI*2);ctx.fillStyle=active?"#a2ffe7":"#8ddeff";ctx.shadowColor=ctx.fillStyle;ctx.shadowBlur=10;ctx.fill();ctx.shadowBlur=0;
+      ctx.beginPath();ctx.arc(x,y,active?3.7:2.5,0,Math.PI*2);ctx.fillStyle=light?(active?"#087e7a":"#1266a8"):(active?"#a2ffe7":"#8ddeff");ctx.shadowColor=ctx.fillStyle;ctx.shadowBlur=10;ctx.fill();ctx.shadowBlur=0;
     });
     [...points.keys()].sort((a,b)=>points[a].z-points[b].z).forEach(i=>{
       const p=points[i],node=nodes[i],active=i===selected,hot=i===hover,core=i===4,r=Math.max(9,(core?18:12)*p.scale)+(active?3:0);
@@ -64,7 +65,7 @@ if(typeof document!=="undefined")(()=>{
       else if(i===3){ctx.moveTo(-6,1);ctx.lineTo(-3,1);ctx.lineTo(-1,-5);ctx.lineTo(2,5);ctx.lineTo(4,-1);ctx.lineTo(6,-1);}
       else{ctx.moveTo(0,-6);ctx.lineTo(5,-3);ctx.lineTo(5,2);ctx.lineTo(0,6);ctx.lineTo(-5,2);ctx.lineTo(-5,-3);ctx.closePath();ctx.moveTo(-2,0);ctx.lineTo(-.5,1.5);ctx.lineTo(2.5,-2);}
       ctx.stroke();ctx.restore();
-      if(active||hot||core){ctx.font="600 9px JetBrains Mono, monospace";ctx.textAlign="center";ctx.fillStyle=node.color;ctx.fillText(node.short,p.x,Math.min(h-18,p.y+r+13));}
+      if(hot){ctx.font="600 9px JetBrains Mono, monospace";ctx.textAlign="center";ctx.fillStyle=node.color;ctx.fillText(node.short,p.x,Math.min(h-18,p.y+r+13));}
     });
   }
   function resize(){const box=canvas.getBoundingClientRect();w=box.width;h=box.height;const dpr=Math.min(devicePixelRatio||1,2);canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);draw();}
@@ -85,5 +86,5 @@ if(typeof document!=="undefined")(()=>{
   $("flow-pause").addEventListener("click",()=>{paused=!paused;syncPause();if(paused){cancelAnimationFrame(raf);raf=0;draw();}else schedule();});
   reduce.addEventListener("change",()=>{paused=reduce.matches;syncPause();if(paused){cancelAnimationFrame(raf);raf=0;draw();}else schedule();});
   document.addEventListener("visibilitychange",()=>{if(document.hidden){cancelAnimationFrame(raf);raf=0;}else schedule();});
-  new ResizeObserver(resize).observe(canvas);resize();syncPause();schedule();
+  new MutationObserver(draw).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});new ResizeObserver(resize).observe(canvas);resize();syncPause();schedule();
 })();

@@ -1,2 +1,8 @@
 -r requirements.txt
 lightgbm==4.7.0
+pandas==2.2.3
+numpy==2.2.6
+matplotlib==3.10.1
+seaborn==0.13.2
+catboost==1.2.10
+scikit-learn==1.6.1

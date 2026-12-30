@@ -51,9 +51,9 @@ class ScanRouteTests(unittest.TestCase):
         self.assertEqual(response.status_code, 400)
         self.assertIn(b"Unable to analyze capture", response.data)
 
-    def test_legacy_demo_preserved(self):
+    def test_retired_legacy_bookmark_redirect(self):
         self.login()
-        self.assertEqual(self.client.get("/predict?sample=normal").status_code, 200)
+        self.assertEqual(self.client.get("/predict?sample=normal",follow_redirects=True).request.path, "/scan")
         self.assertEqual(self.client.get("/healthz").json["mode"], "demo")
 
 if __name__ == "__main__":

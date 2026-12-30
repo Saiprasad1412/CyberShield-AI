@@ -39,6 +39,8 @@ class HistoryTests(unittest.TestCase):
             c.get("/demo",follow_redirects=True)
             with c.session_transaction() as s:
                 token = s["scan_token"]
+                s["user"]="test-owner"
+                s["account_id"]="test-owner-id"
             c.post("/scan", data={"method":"sample","csrf_token":token})
             self.assertIn(b"No saved summaries",c.get("/history").data)
             response = c.post("/scan",data={"method":"sample","csrf_token":token,"save_summary":"yes"})
@@ -49,6 +51,9 @@ class HistoryTests(unittest.TestCase):
             id_ = re.search(rb"/history/([0-9a-f]{32})/pdf",page.data).group(1).decode()
             self.assertTrue(c.get(f"/history/{id_}/pdf").data.startswith(b"%PDF"))
             other = app.test_client();other.get("/demo",follow_redirects=True)
+            with other.session_transaction() as s:
+                s["user"]="test-other"
+                s["account_id"]="test-other-id"
             self.assertEqual(other.get(f"/history/{id_}/pdf").status_code,404)
             self.assertEqual(c.post(f"/history/{id_}/delete").status_code,403)
             self.assertEqual(c.post(f"/history/{id_}/delete",data={"csrf_token":token}).status_code,302)

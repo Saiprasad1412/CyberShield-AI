@@ -16,7 +16,7 @@
 <header class="top"><div><span class="eyebrow"><i class="headline-dot"></i> SECURITY OPERATIONS / OVERVIEW</span><h1>Network observatory</h1><p>Investigate your browser connection and authorized network flow evidence.</p></div></header>
 {% if demo_mode %}<div class="scope-banner"><span class="tag">RESEARCH WORKSPACE</span><span>On-demand browser diagnostics · No device packets collected</span></div>{% endif %}
 <section class="browser-panel results" aria-labelledby="browser-heading">
-<div class="section-head"><div><span class="eyebrow accent">01 / ACTIVE DIAGNOSTIC</span><h2 id="browser-heading">Connection intelligence</h2><p>Browser-only · No installation · Local report</p></div><span class="tag scope-tag">ON DEMAND</span></div>
+<div class="section-head"><div><span class="eyebrow accent">01 / ACTIVE DIAGNOSTIC</span><h2 id="browser-heading">Connection intelligence</h2><p>Browser-only · No installation · Optional account history</p></div><span class="tag scope-tag">ON DEMAND</span></div>
 <p>Test this browser's connection to CyberShield using four small requests. We check reachability, response time, stability and HTTPS, plus available browser-provided network estimates.</p>
 <div class="browser-actions"><button class="btn" type="button" id="browser-start">Start browser check <span aria-hidden="true">→</span></button><button class="theme" type="button" id="browser-stop" disabled>Stop</button><span id="browser-status" role="status" aria-live="polite">Ready when you are.</span></div>
 <div id="browser-result" hidden>
@@ -24,7 +24,7 @@
 <div class="metrics browser-metrics"><div class="kpi"><span>Requests reached app</span><strong id="browser-reach">—</strong><small id="browser-reach-percent">—</small><svg class="microline" id="reach-spark" viewBox="0 0 100 32" aria-hidden="true"></svg></div><div class="kpi"><span>Median response</span><strong id="browser-latency">—</strong><small id="browser-delta">—</small><svg class="microline" id="response-spark" viewBox="0 0 100 32" aria-hidden="true"></svg></div><div class="kpi"><span>Response spread</span><strong id="browser-spread">—</strong><small>Highest − lowest</small></div><div class="kpi"><span>Page transport</span><strong id="browser-transport">—</strong><small>Observed scheme</small></div></div>
 <div id="browser-signal" class="notice warning"></div>
 <div class="browser-details"><div><h3>Observed signals</h3><ul id="browser-reasons"></ul></div><div><h3>Browser estimates</h3><dl id="browser-estimates"></dl></div></div>
-<button class="theme" id="browser-export" type="button" disabled>Download local report</button>
+<div class="report-actions"><button class="theme" id="browser-export" type="button" disabled>Download local report</button>{% if history_enabled %}<button type="button" class="btn secondary" id="save-browser-check" data-csrf="{{ token }}">Save to history</button><span id="save-browser-status" role="status"></span>{% elif not signed_in %}<a class="tag" href="{{ url_for('login') }}">Sign in to save future results</a>{% endif %}</div>
 </div>
 <div class="probe-chart-panel" aria-labelledby="probe-chart-heading">
   <div class="chart-header"><div><h3 id="probe-chart-heading">Response timeline</h3><p>Measured application round trips · milliseconds</p></div><div class="pills" aria-label="Probe range"><button type="button" data-probe-range="4" aria-pressed="true">All probes</button><button type="button" data-probe-range="2" aria-pressed="false">Last 2</button></div></div>
