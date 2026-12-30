@@ -64,7 +64,13 @@ class AccountHistoryTests(unittest.TestCase):
     def test_split_cloud_secrets_encode_special_characters(self):
         from cybershield.accounts import mongo_uri
         with patch.dict(os.environ,{"CYBERSHIELD_MONGO_URI":"","CYBERSHIELD_MONGO_HOST":"example.mongodb.net","CYBERSHIELD_MONGO_USER":"app_user","CYBERSHIELD_MONGO_PASSWORD":"a@b:/?%"},clear=False):
-            self.assertEqual(mongo_uri(),"mongodb+srv://app_user:a%40b%3A%2F%3F%25@example.mongodb.net/?retryWrites=true&w=majority&authSource=admin")
+            from urllib.parse import urlsplit
+            parsed = urlsplit(mongo_uri())
+            self.assertEqual(parsed.scheme, "mongodb+srv")
+            self.assertEqual(parsed.username, "app_user")
+            self.assertEqual(parsed.password, "a%40b%3A%2F%3F%25")
+            self.assertEqual(parsed.hostname, "example.mongodb.net")
+            self.assertEqual(parsed.query, "retryWrites=true&w=majority&authSource=admin")
         with patch.dict(os.environ,{"CYBERSHIELD_MONGO_URI":"","CYBERSHIELD_MONGO_HOST":"invalid.example","CYBERSHIELD_MONGO_USER":"app_user","CYBERSHIELD_MONGO_PASSWORD":"dummy"},clear=False):
             self.assertIsNone(mongo_uri())
     def test_summary_rejects_invalid_and_flags_failed_probe(self):
