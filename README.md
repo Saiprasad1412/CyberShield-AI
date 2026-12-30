@@ -10,9 +10,7 @@ Use the D-drive checkout and its Python 3.12 environment:
 cd D:\Network-Anomaly-Detection
 .\Start-Preview.ps1
 ```
-Open http://127.0.0.1:4290/. The demo sample and authorized PCAP upload work with no
-driver. Live capture requires separately installed Npcap and explicit consent at
-Start Scan. See docs/ARCHITECTURE.md and docs/MODEL_EVALUATION.md.
+Open http://127.0.0.1:4290/. Browser connection diagnostics, the demo sample and authorized PCAP upload require no driver. Browser checks are limited to this app connection and cannot detect device-wide intrusions. The experimental local capture backend is not exposed in the user interface or enabled by the preview launcher. See docs/ARCHITECTURE.md and docs/MODEL_EVALUATION.md.
 Use requirements.txt for the application, requirements-local.txt for Scapy,
 requirements-research.txt for the benchmark. No credentials, PCAPs or training
 CSV are committed. Run tests with python -m unittest discover -s tests -v in the
@@ -41,4 +39,4 @@ The notebook uses the public KDD Cup 1999 dataset. Obtain the dataset from its o
 The trained CatBoost model is provided in its native CBM format; serialized pickle files, recordings, private configuration and local environments are excluded.
 
 ## Hosted demo
-Set CYBERSHIELD_DEMO=1, FLASK_SECRET_KEY to a generated secret and run gunicorn --workers 1 --threads 1 --bind 0.0.0.0:$PORT app:app. Demo mode never connects to MongoDB, disables account submissions, and exposes only historical classification. It provides two transformed public KDD examples to explore predictions. No live traffic is collected.
+Set CYBERSHIELD_DEMO=1, FLASK_SECRET_KEY to a generated secret and run gunicorn --workers 1 --threads 1 --bind 0.0.0.0:$PORT app:app. Demo mode never connects to MongoDB, disables account submissions, and offers browser diagnostics, optional PCAP research analysis and historical classification. It provides two transformed public KDD examples to explore predictions. No live traffic is collected.

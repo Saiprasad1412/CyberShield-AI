@@ -3,9 +3,10 @@
 ```mermaid
 flowchart LR
   U[User consent] --> P[PCAP upload / synthetic sample]
-  U --> L[Local Windows capture agent]
+  U --> B[Browser-only connection check]
+  B --> D[Four same-origin probes + browser hints]
+  D --> C[Local diagnostic rules / JSON report]
   P --> F[Bounded flow accumulator]
-  L --> F
   F --> M[Research model - shared feature schema]
   M --> V[Evidence and research scores]
   V --> R[Optional aggregate-only history / exports]
@@ -24,9 +25,8 @@ justify it rather than changing stack for appearance alone.
 - cybershield/capture_agent.py: local-only, explicit per-session consent, Npcap
   adapter detection, own assigned IPv4 BPF filter, no promiscuous capture or packet
   storage, opt-in start/stop, 15/30/60-second limit, 50,000 packet cap and progress.
-  The hosted application cannot activate capture. Npcap installation/license and
-  user-controlled real local test are outstanding; mock driver tests are not proof
-  that an actual network capture works on this laptop.
+  Owner chose browser-first; experimental local capture is disabled by default and hidden from the UI. No Npcap installation or real capture authorized.
+- static/js/browser-check.js: browser-only rules and local result/report; no packet capture, no private address discovery, no third-party requests. See MDN Network Information and Performance APIs for browser support constraints.
 - cybershield/history.py: opt-in SQLite aggregate-only summaries with owner
   isolation and retention controls. No packet payload or endpoint address retention.
   Historic demo sessions are scoped by random session token; durable production
@@ -42,5 +42,4 @@ justify it rather than changing stack for appearance alone.
   only after review.
 
 ## Deployment gate
-Do not push or redeploy without Sai's explicit review and approval. Test actual
-Npcap live capture only after consent; a driver installation requires user involvement.
+Do not push or redeploy without Sai's explicit review and approval. No Npcap installation or actual local capture is part of the browser-first plan.

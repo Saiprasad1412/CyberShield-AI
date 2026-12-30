@@ -173,6 +173,10 @@ def favicon():
 def health():
     return {"status": "ok", "mode": "demo" if DEMO_MODE else "local"}
 
+@app.get("/diagnostic-probe")
+def diagnostic_probe():
+    return {"probe": "cybershield-browser-v1"}, 200, {"Cache-Control": "no-store, max-age=0"}
+
 @app.get("/demo")
 def demo():
     if not DEMO_MODE:
@@ -426,11 +430,8 @@ def scan():
                         error = "Analysis completed, but its summary could not be saved."
         except CaptureError as exc:
             error, status = str(exc), 400
-    capture_local = local_capture_enabled()
-    adapters, driver_error = available_interfaces() if capture_local else ([], None)
     return render_template("scan.html", token=session["scan_token"], result=result,
-                           error=error, source=source, capture_local=capture_local,
-                           adapters=adapters, driver_error=driver_error, durations=DURATIONS,
+                           error=error, source=source,
                            history_enabled=bool(os.environ.get("CYBERSHIELD_HISTORY_DB")), saved=saved), status
 
 

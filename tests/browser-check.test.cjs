@@ -1,0 +1,10 @@
+const test=require("node:test");const assert=require("node:assert/strict");
+const {evaluate}=require("../static/js/browser-check.js");
+const sample=(...times)=>times.map(ms=>({ok:true,ms}));
+test("stable secure connection is normal",()=>assert.equal(evaluate(sample(90,100,95,105),"HTTPS").label,"Normal connection"));
+test("local HTTP preview is expected",()=>assert.equal(evaluate(sample(5,6,7,8),"Local HTTP").suspicious,false));
+test("unusual timing produces reason",()=>assert.match(evaluate(sample(30,40,35,1000),"HTTPS").reasons[0],/varied/));
+test("slow response produces reason",()=>assert.match(evaluate(sample(1600,1700,1800,1900),"HTTPS").reasons[0],/1.5 seconds/));
+test("failed checks produce connection signal, not attack verdict",()=>{const a=evaluate(Array(4).fill({ok:false,ms:4000}),"HTTPS");assert.equal(a.reached,0);assert.equal(a.label,"Suspicious connection signal");assert.equal(a.median,null);});
+test("insecure public transport flagged",()=>assert.equal(evaluate(sample(10,11,12,13),"HTTP").suspicious,true));
+test("incomplete/invalid observations cannot produce verdict",()=>{assert.throws(()=>evaluate(sample(3),"HTTPS"));assert.throws(()=>evaluate(sample(-1,3,4,5),"HTTPS"));});

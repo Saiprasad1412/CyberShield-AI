@@ -5,37 +5,40 @@
 <title>Traffic analysis | CyberShield AI</title>
 <link rel="stylesheet" href="{{ url_for('static',filename='css/operations.css') }}">
 <script src="{{ url_for('static',filename='js/operations.js') }}" defer></script>
+<script src="{{ url_for('static',filename='js/browser-check.js') }}" defer></script>
+<link rel="icon" type="image/svg+xml" href="{{ url_for('static',filename='favicon.svg') }}">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <div class="shell">
 <aside class="sidebar">
-  <a class="brand" href="{{ url_for('home') }}"><svg viewBox="0 0 36 36" aria-hidden="true"><path d="M18 3 30 8v10c0 8-6 12-12 15C12 30 6 26 6 18V8z"/><path d="m11 18 5 5 9-11"/></svg><span>CyberShield <b>AI</b><small>NETWORK INTELLIGENCE</small></span></a>
+  <a class="brand" href="{{ url_for('home') }}"><img class="brand-mark" src="{{ url_for('static',filename='favicon.svg') }}" alt="" width="38" height="38"><span>CyberShield <b>AI</b><small>NETWORK INTELLIGENCE</small></span></a>
   <nav aria-label="Workspace"><span class="nav-title">WORKSPACE</span><a class="active" href="{{ url_for('scan') }}" aria-current="page"><span>◉</span> Traffic analysis</a><a href="{{ url_for('scan_history') }}"><span>◷</span> Scan history</a><a href="{{ url_for('predict') }}"><span>⌁</span> Legacy prediction</a><a href="{{ url_for('model_lab') }}"><span>▥</span> Model lab</a></nav>
-  <div class="side-bottom"><span class="status-dot"></span> Offline analysis ready<small>Live agent not connected</small><a href="{{ url_for('privacy') }}">Privacy</a> · <a href="{{ url_for('logout') }}">Sign out</a></div>
+  <div class="side-bottom"><span class="status-dot"></span> Browser analysis ready<small>No installation needed</small><a href="{{ url_for('privacy') }}">Privacy</a> · <a href="{{ url_for('logout') }}">Sign out</a></div>
 </aside>
 <main id="main" class="main">
-<header class="top"><div><span class="eyebrow">SECURITY OPERATIONS / ANALYSIS</span><h1>Traffic analysis</h1><p>Inspect network flows, without manually entering technical features.</p></div><button id="theme" class="theme" type="button" aria-label="Toggle color theme" aria-pressed="false">☀ <span>Theme</span></button></header>
-{% if demo_mode %}<div class="notice"><span class="status-dot"></span><span><strong>Demo workspace.</strong> No live traffic is being collected. Only explicit uploads or the synthetic sample are analyzed.</span></div>{% endif %}
-<section class="scan-grid" aria-label="Start a scan">
-  <article class="scan-card primary"><span class="method-label">01 / OFFLINE SAMPLE</span><h2>Explore a sample scan</h2><p>Try a reproducible synthetic capture using documentation-only IP addresses.</p><form method="post"><input type="hidden" name="csrf_token" value="{{ token }}"><input type="hidden" name="method" value="sample">{% if history_enabled %}<label class="consent"><input type="checkbox" name="save_summary" value="yes">Save aggregate summary (no IPs or packets).</label>{% endif %}<button class="btn" type="submit">Run sample scan <span>→</span></button></form></article>
-  <article class="scan-card"><span class="method-label">02 / YOUR CAPTURE</span><h2>Analyze a PCAP</h2><p>Classic PCAP, Ethernet or raw IP. Maximum 10 MiB, 50,000 packets.</p><form method="post" enctype="multipart/form-data"><input type="hidden" name="csrf_token" value="{{ token }}"><input type="hidden" name="method" value="pcap"><label for="capture">Capture file</label><input id="capture" name="capture" type="file" accept=".pcap" required><label class="consent"><input type="checkbox" name="consent" value="yes" required>I have permission to upload and analyze this capture. It may contain sensitive information and is sent to the application server for parsing.</label>{% if history_enabled %}<label class="consent"><input type="checkbox" name="save_summary" value="yes">Save aggregate summary (no IPs or packets).</label>{% endif %}<button class="btn secondary" type="submit">Analyze capture <span>→</span></button></form></article>
-  <article class="scan-card deferred"><span class="method-label">03 / LIVE DEVICE</span><h2>Live network monitoring</h2>
-{% if capture_local and adapters %}
-<p>Analyze only your device's authorized IPv4 traffic. Packet payloads are not stored or uploaded.</p>
-<form id="live-form" data-csrf="{{ token }}"><label for="adapter">Network interface</label><select id="adapter" required>{% for adapter in adapters %}<option value="{{ adapter.name }}">{{ adapter.address }} — {{ adapter.name }}</option>{% endfor %}</select>
-<label for="duration">Capture duration</label><select id="duration">{% for d in durations %}<option value="{{ d }}">{{ d }} seconds</option>{% endfor %}</select>
-<label class="consent"><input id="live-consent" type="checkbox" required>I authorize capture of this device's traffic for this session.</label>
-<button class="btn secondary" type="submit" id="start-live">Start live scan <span>→</span></button><button class="btn secondary" id="stop-live" type="button" disabled>Stop scan</button></form>
-<p id="live-status" role="status" aria-live="polite">Ready to start.</p>
-{% elif capture_local %}<p>{{ driver_error }}</p><a class="tag" href="https://npcap.com/" target="_blank" rel="noopener noreferrer">Npcap official installation information ↗</a>
-{% else %}<p>Live capture runs on your computer with a local agent. The hosted browser cannot inspect device packets.</p><span class="tag">Local setup required</span>{% endif %}
-</article>
+<header class="top"><div><span class="eyebrow">SECURITY OPERATIONS / ANALYSIS</span><h1>Traffic analysis</h1><p>Check this browser connection automatically, or investigate an authorized capture.</p></div><button id="theme" class="theme" type="button" aria-label="Toggle color theme" aria-pressed="false">☀ <span>Theme</span></button></header>
+{% if demo_mode %}<div class="notice"><span class="status-dot"></span><span><strong>Demo workspace.</strong> Browser checks run only on request. No device packets are collected.</span></div>{% endif %}
+<section class="browser-panel results" aria-labelledby="browser-heading">
+<div class="section-head"><div><span class="eyebrow accent">01 / BROWSER CONNECTION</span><h2 id="browser-heading">Check your connection</h2><p>No installation. Measurements stay in this tab.</p></div><span class="tag">Browser-only</span></div>
+<p>Test this browser's connection to CyberShield using four small requests. We check reachability, response time, stability and HTTPS, plus available browser-provided network estimates.</p>
+<div class="browser-actions"><button class="btn" type="button" id="browser-start">Start browser check <span aria-hidden="true">→</span></button><button class="theme" type="button" id="browser-stop" disabled>Stop</button><span id="browser-status" role="status" aria-live="polite">Ready when you are.</span></div>
+<div id="browser-result" hidden>
+<div class="section-head"><h3 id="browser-verdict" tabindex="-1">Connection result</h3><span class="tag" id="browser-outcome">Pending</span></div>
+<div class="metrics browser-metrics"><div><span>Requests reached app</span><strong id="browser-reach">—</strong></div><div><span>Median response</span><strong id="browser-latency">—</strong></div><div><span>Response spread</span><strong id="browser-spread">—</strong></div><div><span>Page transport</span><strong id="browser-transport">—</strong></div></div>
+<div id="browser-signal" class="notice warning"></div>
+<div class="browser-details"><div><h3>Observed signals</h3><ul id="browser-reasons"></ul></div><div><h3>Browser estimates</h3><dl id="browser-estimates"></dl></div></div>
+<button class="theme" id="browser-export" type="button" disabled>Download local report</button>
+</div>
+<div class="notice browser-limits"><strong>Scope:</strong> This checks the current browser's connection to this app, not other tabs, apps or devices. Slow or failed requests can have ordinary causes. No malware verdict or guarantee of safety.</div>
+</section>
+<section class="scan-grid capture-options" aria-label="Optional packet capture analysis">
+  <article class="scan-card"><span class="method-label">02 / OFFLINE SAMPLE</span><h2>Explore a sample scan</h2><p>Try a reproducible synthetic capture using documentation-only IP addresses.</p><form method="post"><input type="hidden" name="csrf_token" value="{{ token }}"><input type="hidden" name="method" value="sample">{% if history_enabled %}<label class="consent"><input type="checkbox" name="save_summary" value="yes">Save aggregate summary (no IPs or packets).</label>{% endif %}<button class="btn" type="submit">Run sample scan <span>→</span></button></form></article>
+  <article class="scan-card"><span class="method-label">03 / YOUR CAPTURE</span><h2>Analyze a PCAP</h2><p>Classic PCAP, Ethernet or raw IP. Maximum 10 MiB, 50,000 packets.</p><form method="post" enctype="multipart/form-data"><input type="hidden" name="csrf_token" value="{{ token }}"><input type="hidden" name="method" value="pcap"><label for="capture">Capture file</label><input id="capture" name="capture" type="file" accept=".pcap" required><label class="consent"><input type="checkbox" name="consent" value="yes" required>I have permission to upload and analyze this capture. It may contain sensitive information and is sent to the application server for parsing.</label>{% if history_enabled %}<label class="consent"><input type="checkbox" name="save_summary" value="yes">Save aggregate summary (no IPs or packets).</label>{% endif %}<button class="btn secondary" type="submit">Analyze capture <span>→</span></button></form></article>
 </section>
 {% if error %}<div class="error" role="alert"><strong>Unable to analyze capture.</strong> {{ error }}</div>{% endif %}
-<section id="live-results" class="results" aria-label="Live scan results" hidden><div class="section-head"><div><span class="eyebrow">LOCAL CAPTURE</span><h2>Live flow evidence</h2></div><span class="tag" id="live-phase">Idle</span></div><div class="metrics"><div><span>Packets</span><strong id="live-packets">0</strong></div><div><span>Flows</span><strong id="live-flows">0</strong></div><div><span>Skipped</span><strong id="live-skipped">0</strong></div><div><span>Elapsed seconds</span><strong id="live-elapsed">0</strong></div></div><div class="notice warning">Live measurements only while capturing. Experimental research scores are available after capture completes; they cannot establish device safety.</div><div class="table-wrap"><table><thead><tr><th>Source</th><th>Destination</th><th>Protocol</th><th>Packets</th><th>IP bytes</th><th>Research signal</th></tr></thead><tbody id="live-table"></tbody></table></div></section>
 <section class="results" aria-label="Scan results">
-<div class="section-head"><div><span class="eyebrow">FLOW EVIDENCE</span><h2>Scan results</h2></div>{% if result %}<span class="tag">{{ source }}</span>{% endif %}</div>
+<div class="section-head"><div><span class="eyebrow">FLOW EVIDENCE</span><h2>Packet capture results</h2></div>{% if result %}<span class="tag">{{ source }}</span>{% endif %}</div>
 {% if result %}
 {% if saved %}<div role="status" class="notice">Summary saved. <a href="{{ url_for('scan_history') }}">View history →</a></div>{% endif %}
 <div class="metrics"><div><span>Packets observed</span><strong>{{ result.packets_observed }}</strong></div><div><span>Supported packets</span><strong>{{ result.packets_supported }}</strong></div><div><span>Flows analyzed</span><strong>{{ result.flow_count }}</strong></div><div><span>Skipped packets</span><strong>{{ result.packets_skipped }}</strong></div></div>
